@@ -34,7 +34,8 @@ export function loadFacebookSDK(): Promise<void> {
         appId: META_APP_ID,
         autoLogAppEvents: true,
         xfbml: true,
-        version: "v22.0",
+        // Keep in step with the backend's WHATSAPP_API_VERSION.
+        version: "v25.0",
       });
       resolve();
     };
@@ -51,32 +52,73 @@ export function loadFacebookSDK(): Promise<void> {
 }
 
 export type EmbeddedSignupResult =
-  | { status: "success"; code: string; wabaId: string; phoneNumberId: string }
+  | { status: "success"; code: string; wabaId: string; phoneNumberId: string; businessId?: string }
   | { status: "cancelled" }
   | { status: "error"; message: string };
 
+// What the popup reported through its WA_EMBEDDED_SIGNUP message events.
+// https://developers.facebook.com/docs/whatsapp/embedded-signup/implementation
+type SessionInfo =
+  | { kind: "finish"; wabaId: string; phoneNumberId: string; businessId?: string }
+  | { kind: "no_phone" } // FINISH_ONLY_WABA: account created, number not added
+  | { kind: "business_app" } // FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING (coexistence)
+  | { kind: "error"; message: string; sessionId?: string }
+  | { kind: "cancel"; step?: string };
+
+function sessionInfoToResult(info: SessionInfo | null, code: string | undefined): EmbeddedSignupResult {
+  switch (info?.kind) {
+    case "no_phone":
+      return {
+        status: "error",
+        message:
+          "Your WhatsApp Business Account was created, but no phone number was added. Add a number in the popup, then connect again.",
+      };
+    case "business_app":
+      return {
+        status: "error",
+        message:
+          "Numbers that are also used in the WhatsApp Business app aren't supported yet. Connect a number that isn't in the app.",
+      };
+    case "error":
+      return {
+        status: "error",
+        message: `Meta reported an error: ${info.message}${info.sessionId ? ` (session ${info.sessionId})` : ""}. Please try again.`,
+      };
+    case "cancel":
+      return { status: "cancelled" };
+    case "finish":
+      if (!code) return { status: "error", message: "Signup finished but Meta sent no authorization code. Please try again." };
+      return { status: "success", code, ...info };
+    default:
+      if (!code) return { status: "cancelled" };
+      return {
+        status: "error",
+        message:
+          "WhatsApp signup completed but WABA or phone number info was not received. Please try again.",
+      };
+  }
+}
+
 /**
  * Opens the Meta Embedded Signup popup. Returns a typed result indicating
- * success (with auth code, wabaId, phoneNumberId), cancellation, or error.
+ * success (with auth code, wabaId, phoneNumberId, businessId), cancellation,
+ * or an error with a message the user can act on.
  *
  * CRITICAL: `response_type: "code"` and `override_default_response_type: true`
  * are REQUIRED. Without them, `authResponse.code` will be undefined and the
- * flow will silently fail at the backend exchange step.
+ * flow will silently fail at the backend exchange step. The code expires
+ * ~30s after the popup closes, so the caller must exchange it right away.
  *
- * The session info listener captures waba_id and phone_number_id from the
- * Meta Embedded Signup message event, so the backend doesn't need to
+ * The session info listener captures the popup's outcome (and waba_id /
+ * phone_number_id / business_id on success), so the backend doesn't need to
  * discover them via API (which requires the business_management permission).
  */
 export async function launchEmbeddedSignup(): Promise<EmbeddedSignupResult> {
   await loadFacebookSDK();
 
   return new Promise((resolve) => {
-    let sessionWabaId = "";
-    let sessionPhoneNumberId = "";
+    let session: SessionInfo | null = null;
 
-    // Listen for session info from the Embedded Signup popup.
-    // Meta posts a message event with waba_id and phone_number_id
-    // when the user completes the signup flow.
     const sessionInfoListener = (event: MessageEvent) => {
       if (
         typeof event.origin !== "string" ||
@@ -88,14 +130,32 @@ export async function launchEmbeddedSignup(): Promise<EmbeddedSignupResult> {
       try {
         const data =
           typeof event.data === "string" ? JSON.parse(event.data) : event.data;
+        if (data?.type !== "WA_EMBEDDED_SIGNUP") return;
+        const d = data.data ?? {};
 
-        if (data.type === "WA_EMBEDDED_SIGNUP") {
-          if (data.event === "FINISH") {
-            sessionWabaId = data.data.waba_id ?? "";
-            sessionPhoneNumberId = data.data.phone_number_id ?? "";
-          } else if (data.event === "CANCEL") {
-            // User cancelled inside the popup — FB.login callback will handle this
-          }
+        switch (data.event) {
+          case "FINISH":
+            session = {
+              kind: "finish",
+              wabaId: d.waba_id ?? "",
+              phoneNumberId: d.phone_number_id ?? "",
+              businessId: d.business_id || undefined,
+            };
+            if (!session.wabaId || !session.phoneNumberId) session = null;
+            break;
+          case "FINISH_ONLY_WABA":
+            session = { kind: "no_phone" };
+            break;
+          case "FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING":
+            session = { kind: "business_app" };
+            break;
+          case "ERROR":
+          case "CANCEL":
+            // A user-reported error arrives as CANCEL (or ERROR) with error_message.
+            session = d.error_message
+              ? { kind: "error", message: String(d.error_message), sessionId: d.session_id }
+              : { kind: "cancel", step: d.current_step };
+            break;
         }
       } catch {
         // Non-JSON message from Facebook iframe, ignore
@@ -108,34 +168,7 @@ export async function launchEmbeddedSignup(): Promise<EmbeddedSignupResult> {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (response: any) => {
         window.removeEventListener("message", sessionInfoListener);
-
-        if (response.authResponse?.code) {
-          if (!sessionWabaId || !sessionPhoneNumberId) {
-            resolve({
-              status: "error",
-              message:
-                "WhatsApp signup completed but WABA or phone number info was not received. Please try again.",
-            });
-            return;
-          }
-
-          resolve({
-            status: "success",
-            code: response.authResponse.code,
-            wabaId: sessionWabaId,
-            phoneNumberId: sessionPhoneNumberId,
-          });
-        } else if (
-          response.status === "not_authorized" ||
-          response.status === "unknown"
-        ) {
-          resolve({ status: "cancelled" });
-        } else {
-          resolve({
-            status: "error",
-            message: "Unexpected response from Facebook SDK",
-          });
-        }
+        resolve(sessionInfoToResult(session, response.authResponse?.code));
       },
       {
         config_id: CONFIG_ID,

@@ -15,7 +15,7 @@ import { useFlowStore } from "./store/flowStore";
 import { validateFlow, errorCount } from "@/lib/whatsapp/flow/validate";
 import { serializeFlow } from "@/lib/whatsapp/flow/serialize";
 import { layoutFlow } from "@/lib/whatsapp/flow/layout";
-import { saveFlowDraft, publishFlow } from "@/lib/api/whatsapp/flows";
+import { saveFlowDraft, publishFlow, pauseFlow, resumeFlow } from "@/lib/api/whatsapp/flows";
 import { notify } from "@/lib/toast";
 import type { FlowNodeType } from "@/lib/whatsapp/flow/types";
 
@@ -26,12 +26,14 @@ export function FlowBuilder() {
   const setGraph = useFlowStore((s) => s.setGraph);
   const setNodeErrors = useFlowStore((s) => s.setNodeErrors);
   const markSaved = useFlowStore((s) => s.markSaved);
+  const setFlowStatus = useFlowStore((s) => s.setFlowStatus);
   const addNode = useFlowStore((s) => s.addNode);
   const rf = useReactFlow();
 
   const [simOpen, setSimOpen] = React.useState(false);
   const [saving, setSaving] = React.useState(false);
   const [publishing, setPublishing] = React.useState(false);
+  const [togglingPause, setTogglingPause] = React.useState(false);
 
   const issues = React.useMemo(() => validateFlow(nodes, edges), [nodes, edges]);
 
@@ -79,13 +81,29 @@ export function FlowBuilder() {
     try {
       await publishFlow(flowId, flowName, serializeFlow(nodes, edges));
       markSaved();
-      notify.success("Flow published");
+      setFlowStatus("published");
+      notify.success("Flow published. It starts on the next matching message.");
     } catch (e) {
       notify.error(e, "Could not publish flow");
     } finally {
       setPublishing(false);
     }
-  }, [issues, nodes, edges, markSaved]);
+  }, [issues, nodes, edges, markSaved, setFlowStatus]);
+
+  const handleTogglePause = React.useCallback(async () => {
+    const { flowId, flowStatus } = useFlowStore.getState();
+    if (!flowId) return;
+    setTogglingPause(true);
+    try {
+      const next = flowStatus === "paused" ? await resumeFlow(flowId) : await pauseFlow(flowId);
+      setFlowStatus(next);
+      notify.success(next === "paused" ? "Flow paused. No new or running conversations will continue." : "Flow resumed");
+    } catch (e) {
+      notify.error(e, "Could not change the flow status");
+    } finally {
+      setTogglingPause(false);
+    }
+  }, [setFlowStatus]);
 
   return (
     <div className="flex h-full flex-col bg-background">
@@ -96,6 +114,8 @@ export function FlowBuilder() {
         simulatorOpen={simOpen}
         onSave={handleSave}
         onPublish={handlePublish}
+        togglingPause={togglingPause}
+        onTogglePause={handleTogglePause}
         onAutoLayout={handleAutoLayout}
         onToggleSimulator={() => setSimOpen((v) => !v)}
       />

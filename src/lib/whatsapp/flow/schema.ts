@@ -21,20 +21,36 @@ export const conditionRuleSchema = z
     path: ["value"],
   });
 
-export const startConfigSchema = z.object({
-  keywords: z.array(z.string().min(1)).min(1, "Add at least one keyword"),
-  matchMode: z.enum(["exact", "contains", "regex"]),
-});
+export const startConfigSchema = z
+  .object({
+    triggerType: z.enum(["keyword", "any_message"]).optional(),
+    keywords: z.array(z.string().min(1)),
+    matchMode: z.enum(["exact", "contains", "regex"]),
+    reentryPolicy: z.enum(["restart", "ignore"]).optional(),
+  })
+  .refine((c) => c.triggerType === "any_message" || c.keywords.length > 0, {
+    message: "Add at least one keyword",
+    path: ["keywords"],
+  });
 
 export const textConfigSchema = z.object({
   body: z.string().min(1, "Message body is required").max(4096),
   previewUrl: z.boolean().optional(),
 });
 
-export const templateConfigSchema = z.object({
-  templateName: z.string().min(1, "Select a template"),
-  language: z.string().min(1),
-});
+export const templateConfigSchema = z
+  .object({
+    templateName: z.string().min(1, "Select a template"),
+    language: z.string().min(1),
+    variables: z.array(z.string()).optional(),
+    variableNames: z.array(z.string()).optional(),
+  })
+  // Every body variable needs a value, or Meta rejects each send.
+  .refine(
+    (c) =>
+      (c.variableNames ?? []).every((_, i) => (c.variables?.[i] ?? "").trim().length > 0),
+    { message: "Fill in every template variable", path: ["variables"] },
+  );
 
 export const buttonsConfigSchema = z.object({
   body: z.string().min(1, "Message body is required").max(1024),

@@ -14,6 +14,8 @@ import {
   Rocket,
   AlertTriangle,
   CheckCircle2,
+  Pause,
+  PlayCircle,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -28,6 +30,8 @@ interface Props {
   simulatorOpen: boolean;
   onSave: () => void;
   onPublish: () => void;
+  togglingPause: boolean;
+  onTogglePause: () => void;
   onAutoLayout: () => void;
   onToggleSimulator: () => void;
 }
@@ -39,12 +43,15 @@ export function FlowToolbar({
   simulatorOpen,
   onSave,
   onPublish,
+  togglingPause,
+  onTogglePause,
   onAutoLayout,
   onToggleSimulator,
 }: Props) {
   const flowName = useFlowStore((s) => s.flowName);
   const setFlowName = useFlowStore((s) => s.setFlowName);
   const isDirty = useFlowStore((s) => s.isDirty);
+  const flowStatus = useFlowStore((s) => s.flowStatus);
   const markDirty = useFlowStore((s) => s.markDirty);
 
   const undo = useFlowHistory((s) => s.undo);
@@ -117,6 +124,12 @@ export function FlowToolbar({
         <Button variant="outline" size="sm" onClick={onSave} loading={saving} disabled={!isDirty && !saving}>
           <Save className="h-4 w-4" /> Save
         </Button>
+        {(flowStatus === "published" || flowStatus === "paused") && (
+          <Button variant="outline" size="sm" onClick={onTogglePause} loading={togglingPause}>
+            {flowStatus === "paused" ? <PlayCircle className="h-4 w-4" /> : <Pause className="h-4 w-4" />}
+            {flowStatus === "paused" ? "Resume" : "Pause"}
+          </Button>
+        )}
         <Button size="sm" onClick={onPublish} loading={publishing} disabled={errorCount > 0}>
           <Rocket className="h-4 w-4" /> Publish
         </Button>

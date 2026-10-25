@@ -26,6 +26,7 @@ function Summary({ data }: { data: FlowNodeData }) {
   switch (data.type) {
     case "start": {
       const c = data.config as StartConfig;
+      if (c.triggerType === "any_message") return <p>Any incoming message</p>;
       return c.keywords.length ? (
         <div className="flex flex-wrap gap-1">
           {c.keywords.slice(0, 4).map((k) => (

@@ -18,7 +18,7 @@ export default function FlowEditorPage({ params }: { params: Promise<{ flowId: s
 
   useEffect(() => {
     if (data && loadedRef.current !== data.id) {
-      loadDefinition(data.id, data.name, data.definition);
+      loadDefinition(data.id, data.name, data.definition, data.status);
       loadedRef.current = data.id;
       // Drop any undo history carried over from a previously-open flow so Undo
       // can't restore another flow's graph. Clear again after the debounced

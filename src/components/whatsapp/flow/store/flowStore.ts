@@ -22,7 +22,7 @@ import {
   type NodeChange,
 } from "@xyflow/react";
 
-import type { AnyNodeConfig, FlowDefinition, FlowNodeData, FlowNodeType } from "@/lib/whatsapp/flow/types";
+import type { AnyNodeConfig, FlowDefinition, FlowNodeData, FlowNodeType, FlowStatus } from "@/lib/whatsapp/flow/types";
 import { deserializeFlow } from "@/lib/whatsapp/flow/serialize";
 import { NODE_META, genId, getSourceHandles } from "@/lib/whatsapp/flow/nodeRegistry";
 import type { ButtonsConfig, ConditionConfig } from "@/lib/whatsapp/flow/types";
@@ -32,13 +32,15 @@ type FNode = Node<FlowNodeData>;
 export interface FlowState {
   flowId: string | null;
   flowName: string;
+  flowStatus: FlowStatus;
   nodes: FNode[];
   edges: Edge[];
   selectedNodeId: string | null;
   isDirty: boolean;
 
   // lifecycle
-  loadDefinition: (flowId: string, name: string, def: FlowDefinition) => void;
+  loadDefinition: (flowId: string, name: string, def: FlowDefinition, status?: FlowStatus) => void;
+  setFlowStatus: (status: FlowStatus) => void;
   markSaved: () => void;
   markDirty: () => void;
   setFlowName: (name: string) => void;
@@ -70,15 +72,17 @@ export const useFlowStore = create<FlowState>()(
     (set) => ({
       flowId: null,
       flowName: "Untitled flow",
+      flowStatus: "draft",
       nodes: [],
       edges: [],
       selectedNodeId: null,
       isDirty: false,
 
-      loadDefinition: (flowId, name, def) => {
+      loadDefinition: (flowId, name, def, status = "draft") => {
         const { nodes, edges } = deserializeFlow(def);
-        set({ flowId, flowName: name, nodes, edges, selectedNodeId: null, isDirty: false });
+        set({ flowId, flowName: name, flowStatus: status, nodes, edges, selectedNodeId: null, isDirty: false });
       },
+      setFlowStatus: (status) => set({ flowStatus: status }),
 
       markSaved: () => set({ isDirty: false }),
       // undo/redo bypass our actions (zundo sets nodes/edges directly), so the

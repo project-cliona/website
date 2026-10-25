@@ -101,3 +101,15 @@ export async function duplicateFlow(id: string): Promise<FlowRecord> {
   const res = await authenticatedApiClient().post(`/whatsApp/flow/${id}/duplicate`);
   return toRecord(res.data.result as RawFlow);
 }
+
+/** Stop new and running executions without unpublishing. */
+export async function pauseFlow(id: string): Promise<FlowStatus> {
+  const res = await authenticatedApiClient().post(`/whatsApp/flow/${id}/pause`);
+  return (res.data.result?.status as FlowStatus) ?? "paused";
+}
+
+/** Resume a paused flow (back to published). */
+export async function resumeFlow(id: string): Promise<FlowStatus> {
+  const res = await authenticatedApiClient().post(`/whatsApp/flow/${id}/resume`);
+  return (res.data.result?.status as FlowStatus) ?? "published";
+}

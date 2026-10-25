@@ -35,9 +35,17 @@ export interface ConditionRule {
   value: string;
 }
 
+export type StartTriggerType = "keyword" | "any_message";
+/** Same contact triggers again: "restart" = every time, "ignore" = at most once per 24h. */
+export type ReentryPolicy = "restart" | "ignore";
+
 export interface StartConfig {
+  /** Missing on flows saved before this option existed = "keyword". */
+  triggerType?: StartTriggerType;
   keywords: string[];
   matchMode: KeywordMatchMode;
+  /** Missing = "restart" for keyword flows, "ignore" for any-message flows. */
+  reentryPolicy?: ReentryPolicy;
 }
 export interface TextConfig {
   body: string;
@@ -46,6 +54,10 @@ export interface TextConfig {
 export interface TemplateConfig {
   templateName: string;
   language: string;
+  /** Body variable values in order ({{1}}, {{2}}… or the named params); may use {{contact.name}} etc. */
+  variables?: string[];
+  /** The template's body variable names, same order: ["1","2"] or ["name","order"] (named templates). */
+  variableNames?: string[];
 }
 export interface ButtonsConfig {
   body: string;

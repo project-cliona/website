@@ -69,6 +69,7 @@ export default function Dashboard() {
         code: result.code,
         wabaId: result.wabaId,
         phoneNumberId: result.phoneNumberId,
+        businessId: result.businessId,
       });
     } else if (result.status === "error") {
       setConnectError(result.message);

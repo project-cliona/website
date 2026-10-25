@@ -134,35 +134,73 @@ function NodeForm({
 /* --------------------------------- forms --------------------------------- */
 
 function StartForm({ config, set }: { config: StartConfig; set: (c: StartConfig) => void }) {
+  const triggerType = config.triggerType ?? "keyword";
+  const reentry = config.reentryPolicy ?? (triggerType === "any_message" ? "ignore" : "restart");
   return (
     <>
-      <Field label="Keywords" hint="Comma-separated. The flow starts when an inbound message matches.">
-        <Input
-          value={config.keywords.join(", ")}
-          placeholder="hi, hello, start"
-          onChange={(e) =>
-            set({
-              ...config,
-              keywords: e.target.value
-                .split(",")
-                .map((k) => k.trim())
-                .filter(Boolean),
-            })
-          }
-        />
-      </Field>
-      <Field label="Match mode">
-        <Select value={config.matchMode} onValueChange={(v) => set({ ...config, matchMode: v as KeywordMatchMode })}>
+      <Field label="Start when" hint="Another flow already running for the contact always takes priority.">
+        <Select
+          value={triggerType}
+          onValueChange={(v) => set({ ...config, triggerType: v as StartConfig["triggerType"] })}
+        >
           <SelectTrigger className="h-9">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="exact">Exact match</SelectItem>
-            <SelectItem value="contains">Contains keyword</SelectItem>
-            <SelectItem value="regex">Regex</SelectItem>
+            <SelectItem value="keyword">A message matches a keyword</SelectItem>
+            <SelectItem value="any_message">Any message arrives</SelectItem>
           </SelectContent>
         </Select>
       </Field>
+      <Field
+        label="Same contact again"
+        hint={
+          reentry === "ignore"
+            ? "Starts at most once per contact every 24 hours."
+            : "Starts every time it matches, restarting a run that is still waiting."
+        }
+      >
+        <Select value={reentry} onValueChange={(v) => set({ ...config, reentryPolicy: v as StartConfig["reentryPolicy"] })}>
+          <SelectTrigger className="h-9">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="restart">Start every time</SelectItem>
+            <SelectItem value="ignore">Once per 24 hours</SelectItem>
+          </SelectContent>
+        </Select>
+      </Field>
+      {triggerType === "keyword" && (
+        <>
+          <Field label="Keywords" hint="Comma-separated. The flow starts when an inbound message matches.">
+            <Input
+              value={config.keywords.join(", ")}
+              placeholder="hi, hello, start"
+              onChange={(e) =>
+                set({
+                  ...config,
+                  keywords: e.target.value
+                    .split(",")
+                    .map((k) => k.trim())
+                    .filter(Boolean),
+                })
+              }
+            />
+          </Field>
+          <Field label="Match mode">
+            <Select value={config.matchMode} onValueChange={(v) => set({ ...config, matchMode: v as KeywordMatchMode })}>
+              <SelectTrigger className="h-9">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="exact">Exact match</SelectItem>
+                <SelectItem value="contains">Contains keyword</SelectItem>
+                <SelectItem value="regex">Regex</SelectItem>
+              </SelectContent>
+            </Select>
+          </Field>
+        </>
+      )}
     </>
   );
 }
@@ -202,55 +240,89 @@ function TemplateForm({ config, set }: { config: TemplateConfig; set: (c: Templa
   const options = templates.map((t) => ({ key: templateKey(t.name, t.language), name: t.name, language: t.language }));
   const currentKey = config.templateName ? templateKey(config.templateName, config.language) : "";
   const currentMissing = !!config.templateName && !options.some((o) => o.key === currentKey);
+  const selected = templates.find((t) => templateKey(t.name, t.language) === currentKey);
+  const bodyVars = selected ? templateBodyVariables(selected.components) : [];
+  const values = config.variables ?? [];
 
   return (
-    <Field
-      label="Template"
-      hint="Only Meta-approved templates can be sent. This is the only node that can message a contact outside the 24-hour window."
-    >
-      {isLoading ? (
-        <div className="h-10 rounded-md border border-input bg-background animate-shimmer" />
-      ) : options.length === 0 && !currentMissing ? (
-        <div className="rounded-md border border-dashed border-border p-3 text-small text-muted-foreground">
-          No approved templates yet.{" "}
-          <Link href="/app/whatsapp/templates" className="text-primary hover:underline">
-            Create &amp; submit one →
-          </Link>
-        </div>
-      ) : (
-        <>
-          <Select
-            value={currentKey || undefined}
-            onValueChange={(v) => {
-              const opt = options.find((o) => o.key === v);
-              if (opt) set({ ...config, templateName: opt.name, language: opt.language });
+    <>
+      <Field
+        label="Template"
+        hint="Only Meta-approved templates can be sent. This is the only node that can message a contact outside the 24-hour window."
+      >
+        {isLoading ? (
+          <div className="h-10 rounded-md border border-input bg-background animate-shimmer" />
+        ) : options.length === 0 && !currentMissing ? (
+          <div className="rounded-md border border-dashed border-border p-3 text-small text-muted-foreground">
+            No approved templates yet.{" "}
+            <Link href="/app/whatsapp/templates" className="text-primary hover:underline">
+              Create &amp; submit one →
+            </Link>
+          </div>
+        ) : (
+          <>
+            <Select
+              value={currentKey || undefined}
+              onValueChange={(v) => {
+                const opt = options.find((o) => o.key === v);
+                if (!opt) return;
+              const t = templates.find((x) => templateKey(x.name, x.language) === v);
+              const names = t ? templateBodyVariables(t.components) : [];
+              set({ ...config, templateName: opt.name, language: opt.language, variables: names.map(() => ""), variableNames: names });
+              }}
+            >
+              <SelectTrigger className="h-10">
+                <SelectValue placeholder="Select an approved template" />
+              </SelectTrigger>
+              <SelectContent>
+                {currentMissing && (
+                  <SelectItem value={currentKey} disabled>
+                    {config.templateName} · {config.language} (unavailable)
+                  </SelectItem>
+                )}
+                {options.map((o) => (
+                  <SelectItem key={o.key} value={o.key}>
+                    {o.name} · {o.language}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {currentMissing && (
+              <p className="mt-1.5 text-xs text-destructive">
+                This template is no longer approved or was removed — pick another.
+              </p>
+            )}
+          </>
+        )}
+      </Field>
+      {bodyVars.map((v, i) => (
+        <Field
+          key={`${currentKey}-${v}`}
+          label={`Variable {{${v}}}`}
+          hint={i === 0 ? "Fixed text, or {{contact.name}} / a saved answer like {{email}}." : undefined}
+        >
+          <Input
+            value={values[i] ?? ""}
+            placeholder={`Value for {{${v}}}`}
+            onChange={(e) => {
+              const next = bodyVars.map((_, j) => values[j] ?? "");
+              next[i] = e.target.value;
+              set({ ...config, variables: next, variableNames: bodyVars });
             }}
-          >
-            <SelectTrigger className="h-10">
-              <SelectValue placeholder="Select an approved template" />
-            </SelectTrigger>
-            <SelectContent>
-              {currentMissing && (
-                <SelectItem value={currentKey} disabled>
-                  {config.templateName} · {config.language} (unavailable)
-                </SelectItem>
-              )}
-              {options.map((o) => (
-                <SelectItem key={o.key} value={o.key}>
-                  {o.name} · {o.language}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          {currentMissing && (
-            <p className="mt-1.5 text-xs text-destructive">
-              This template is no longer approved or was removed — pick another.
-            </p>
-          )}
-        </>
-      )}
-    </Field>
+          />
+        </Field>
+      ))}
+    </>
   );
+}
+
+/** Body variables of a template in send order: ["1","2"] or named ["name","order"]. */
+function templateBodyVariables(components: unknown): string[] {
+  const list = Array.isArray(components) ? (components as Array<{ type?: string; text?: string }>) : [];
+  const body = list.find((c) => (c.type ?? "").toUpperCase() === "BODY")?.text ?? "";
+  const vars = [...body.matchAll(/\{\{\s*([\w.]+)\s*\}\}/g)].map((m) => m[1]!);
+  const unique = [...new Set(vars)];
+  return unique.every((v) => /^\d+$/.test(v)) ? unique.sort((a, b) => Number(a) - Number(b)) : unique;
 }
 
 function ButtonsForm({ config, set }: { config: ButtonsConfig; set: (c: ButtonsConfig) => void }) {
