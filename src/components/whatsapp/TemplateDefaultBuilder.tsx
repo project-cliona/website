@@ -153,6 +153,9 @@ function extractInitialValues(template: WhatsappTemplate) {
   const buttons: DefaultBuilderForm["buttons"] = [];
   const bodyExamples: Record<string, string> = {};
   let headerExample = "";
+  // Meta needs a sample (header_handle) on every edit of a media template.
+  // Keep the one from when it was created so an edit without a new upload works.
+  let headerHandle: string | null = null;
 
   for (const comp of components as Record<string, any>[]) {
     const t = (comp.type || "").toUpperCase();
@@ -172,6 +175,7 @@ function extractInitialValues(template: WhatsappTemplate) {
         headerType = "location";
       } else if (["image", "video", "document"].includes(fmt)) {
         headerType = fmt as "image" | "video" | "document";
+        headerHandle = comp.example?.header_handle?.[0] ?? null;
         if (comp.preview_url) {
           headerMediaUrl = comp.preview_url as string;
         } else if (comp.example?.header_url?.[0]) {
@@ -207,7 +211,8 @@ function extractInitialValues(template: WhatsappTemplate) {
           text: btn.text || "",
           url: btn.url || "",
           phoneNumber: btn.phone_number || "",
-          example: btn.example || "",
+          // URL buttons store example as ["https://…"], COPY_CODE as a string.
+          example: (Array.isArray(btn.example) ? btn.example[0] : btn.example) || "",
         });
       }
     }
@@ -236,8 +241,12 @@ function extractInitialValues(template: WhatsappTemplate) {
     bodyExamples,
     headerExample,
     headerPreviewUrl: mediaPreviewUrl || headerMediaUrl || null,
+    headerHandle,
   };
 }
+
+/** A URL button with a variable, e.g. https://shop.com/order/{{1}}. */
+const isDynamicUrl = (url: string | undefined) => /\{\{\s*1\s*\}\}/.test(url ?? "");
 
 export default function TemplateDefaultBuilder({
   category,
@@ -516,6 +525,11 @@ export default function TemplateDefaultBuilder({
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
+  /** New upload wins; otherwise reuse the sample from the template being edited. */
+  const currentMediaHandle = (hType: string) =>
+    mediaHandle ??
+    (initialValues && initialValues.formValues.headerType === hType ? initialValues.headerHandle : null);
+
   // -----------------------------------------------------------------------
   // Payload builder (Issue 1: category lowercase, Issue 6: Meta format)
   // -----------------------------------------------------------------------
@@ -555,8 +569,9 @@ export default function TemplateDefaultBuilder({
         // Meta's template API expects header_handle (from resumable upload),
         // not header_url. The Supabase URL is stored separately on the template
         // row via headerMediaUrl for later preview rendering.
-        if (mediaHandle) {
-          headerComp.example = { header_handle: [mediaHandle] };
+        const handle = currentMediaHandle(hType);
+        if (handle) {
+          headerComp.example = { header_handle: [handle] };
         }
         components.push(headerComp);
       }
@@ -598,7 +613,10 @@ export default function TemplateDefaultBuilder({
       const metaButtons = sorted.map((b) => {
         switch (b.type) {
           case "URL":
-            return { type: "URL", text: b.text, url: b.url ?? "" };
+            // Meta rejects a dynamic URL button without a full sample URL.
+            return isDynamicUrl(b.url)
+              ? { type: "URL", text: b.text, url: b.url ?? "", example: [b.example ?? ""] }
+              : { type: "URL", text: b.text, url: b.url ?? "" };
           case "PHONE_NUMBER":
             return {
               type: "PHONE_NUMBER",
@@ -658,6 +676,24 @@ export default function TemplateDefaultBuilder({
         setSubmitError(
           `Please provide an example value for body variable {{${v}}}.`
         );
+        return;
+      }
+    }
+
+    const hType = data.headerType ?? "none";
+    if (["image", "video", "document"].includes(hType) && !currentMediaHandle(hType)) {
+      setSubmitError(`Upload a sample ${hType} for the header. Meta needs one to review the template.`);
+      return;
+    }
+
+    for (const b of data.buttons ?? []) {
+      if (b.type !== "URL" || !isDynamicUrl(b.url)) continue;
+      if (!/\{\{\s*1\s*\}\}$/.test((b.url ?? "").trim())) {
+        setSubmitError(`URL button "${b.text}": the variable must be at the end of the URL, as {{1}}.`);
+        return;
+      }
+      if (!/^https?:\/\/\S+$/.test((b.example ?? "").trim())) {
+        setSubmitError(`URL button "${b.text}": add a full example URL, e.g. https://example.com/order/12345.`);
         return;
       }
     }
@@ -1249,6 +1285,25 @@ export default function TemplateDefaultBuilder({
                         />
                       )}
                     />
+                    {isDynamicUrl(watch(`buttons.${index}.url`)) && (
+                      <div className="space-y-1 pt-1">
+                        <Label className="text-xs">Example URL (for Meta review)</Label>
+                        <Controller
+                          control={control}
+                          name={`buttons.${index}.example`}
+                          render={({ field: f }) => (
+                            <Input
+                              placeholder="https://example.com/order/12345"
+                              value={f.value ?? ""}
+                              onChange={f.onChange}
+                              onBlur={f.onBlur}
+                              ref={f.ref}
+                            />
+                          )}
+                        />
+                        <p className="text-xs text-gray-500">The full URL with a real value in place of {"{{1}}"}.</p>
+                      </div>
+                    )}
                   </div>
                 )}
 

@@ -53,6 +53,7 @@ export function useConnectWaba(opts: UseConnectWabaOptions = {}) {
           code: result.code,
           wabaId: result.wabaId,
           phoneNumberId: result.phoneNumberId,
+          businessId: result.businessId,
         });
       } else if (result.status === "error") {
         setError(result.message);
