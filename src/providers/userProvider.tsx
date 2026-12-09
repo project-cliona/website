@@ -88,7 +88,7 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
         if (!profile) return;
 
         if (profile?.profileStatus === "incomplete") {
-            router.replace("/kyc");
+            if (pathname !== "/kyc") router.replace("/kyc");
             return;
         }
 
