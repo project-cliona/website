@@ -111,13 +111,19 @@ export default function SendWhatsappMessage() {
     }
   }
 
-  const bodyVariables = useMemo(() => {
-    const matches = previewBody.match(/\{\{([^}]+)\}\}/g);
-    if (!matches) return [];
-    return [...new Set(matches)].map((v) => v.replace(/\{\{|\}\}/g, ""));
-  }, [previewBody]);
+  const bodyVariables = useMemo(() => extractVariables(previewBody), [previewBody]);
+
+  // Only a TEXT header can carry variables; media headers take a link instead.
+  const headerText =
+    (previewHeaderType as string) === "text" ? previewHeaderValue : "";
+  const headerVariables = useMemo(() => extractVariables(headerText), [headerText]);
 
   const [variableValues, setVariableValues] = useState<Record<string, string>>({});
+  // Kept apart from body values: {{1}} in the header and {{1}} in the body
+  // are different parameters in Meta's model.
+  const [headerVariableValues, setHeaderVariableValues] = useState<
+    Record<string, string>
+  >({});
 
   const isNamedFormat =
     selectedTemplate?.parameterFormat === "named" ||
@@ -144,6 +150,16 @@ export default function SendWhatsappMessage() {
         ],
       });
     }
+    if (headerVariables.length > 0) {
+      components.push({
+        type: "header",
+        parameters: headerVariables.map((v) =>
+          isNamedFormat
+            ? { type: "text", parameter_name: v, text: headerVariableValues[v] ?? "" }
+            : { type: "text", text: headerVariableValues[v] ?? "" }
+        ),
+      });
+    }
     return components;
   };
 
@@ -165,6 +181,20 @@ export default function SendWhatsappMessage() {
         throw new Error(
           readOnlyReason ?? "This WhatsApp account cannot send messages"
         );
+      }
+
+      // Meta rejects a template send with an empty parameter, so catch it here
+      // with a message that names the field.
+      const missing = [
+        ...headerVariables
+          .filter((v) => !headerVariableValues[v]?.trim())
+          .map((v) => `header {{${v}}}`),
+        ...bodyVariables
+          .filter((v) => !variableValues[v]?.trim())
+          .map((v) => `body {{${v}}}`),
+      ];
+      if (missing.length > 0) {
+        throw new Error(`Fill in the template variables: ${missing.join(", ")}`);
       }
 
       const sharedComponents = buildSharedComponents();
@@ -327,7 +357,7 @@ export default function SendWhatsappMessage() {
               </div>
             </Card>
 
-            {bodyVariables.length > 0 && (
+            {(headerVariables.length > 0 || bodyVariables.length > 0) && (
               <Card className="p-6">
                 <h2 className="text-lg font-semibold text-foreground mb-1">
                   Template Variables
@@ -336,10 +366,29 @@ export default function SendWhatsappMessage() {
                   These values are used for every recipient in this campaign.
                 </p>
                 <div className="space-y-3">
-                  {bodyVariables.map((variable) => (
-                    <div key={variable}>
+                  {headerVariables.map((variable) => (
+                    <div key={`header-${variable}`}>
                       <Label className="mb-1 block text-sm">
-                        {`{{${variable}}}`}
+                        {`Header {{${variable}}}`}
+                      </Label>
+                      <Input
+                        placeholder={`Enter value for {{${variable}}}`}
+                        value={headerVariableValues[variable] || ""}
+                        onChange={(e) =>
+                          setHeaderVariableValues((prev) => ({
+                            ...prev,
+                            [variable]: e.target.value,
+                          }))
+                        }
+                      />
+                    </div>
+                  ))}
+                  {bodyVariables.map((variable) => (
+                    <div key={`body-${variable}`}>
+                      <Label className="mb-1 block text-sm">
+                        {headerVariables.length > 0
+                          ? `Body {{${variable}}}`
+                          : `{{${variable}}}`}
                       </Label>
                       <Input
                         placeholder={`Enter value for {{${variable}}}`}
@@ -372,8 +421,8 @@ export default function SendWhatsappMessage() {
               </div>
               <WhatsappPreview
                 headerType={previewHeaderType}
-                headerValue={previewHeaderValue}
-                body={previewBody}
+                headerValue={fillVariables(previewHeaderValue, headerVariableValues)}
+                body={fillVariables(previewBody, variableValues)}
                 footer={previewFooter}
                 buttons={previewButtons}
               />
@@ -450,4 +499,16 @@ export default function SendWhatsappMessage() {
       )}
     </div>
   );
+}
+
+const VARIABLE_RE = /\{\{([^}]+)\}\}/g;
+
+/** Distinct placeholder names in template text: "Hi {{name}}" -> ["name"]. */
+function extractVariables(text: string): string[] {
+  return [...new Set(Array.from(text.matchAll(VARIABLE_RE), (m) => m[1]))];
+}
+
+/** Substitutes typed values for the preview; unfilled ones stay as {{x}}. */
+function fillVariables(text: string, values: Record<string, string>): string {
+  return text.replace(VARIABLE_RE, (whole, name: string) => values[name] || whole);
 }
