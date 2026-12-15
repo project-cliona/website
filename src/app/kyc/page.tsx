@@ -14,7 +14,7 @@ import { notify } from "@/lib/toast";
 
 export default function KycPage() {
   const router = useRouter();
-  const {user} = useUser()
+  const { user, refetchProfile } = useUser();
   const {
     control,
     handleSubmit,
@@ -38,13 +38,27 @@ export default function KycPage() {
     try {
       const payload = {...data, userId: user?.userId}
       await authenticatedApiClient().post(`/common/profile`, payload);
-      reset();
-      notify.success("Profile saved");
     } catch (err) {
+      // Stay on the form so the user can fix it -- navigating away here just
+      // bounced them back, because the profile is still incomplete.
       notify.error(err, "Could not save your details");
-    } finally {
-      router.push("/app");
+      return;
     }
+
+    // UserProvider gates on the cached profile. Without a refetch it still
+    // reads "incomplete" and redirects /app straight back to /kyc.
+    const { data: profile } = await refetchProfile();
+    if (profile?.profileStatus === "incomplete") {
+      notify.error(
+        null,
+        "Your details were saved, but your profile is still marked incomplete. Please contact support."
+      );
+      return;
+    }
+
+    reset();
+    notify.success("Profile saved");
+    router.push("/app");
   };
   const handleSkip = () => {
     router.push("/app");
