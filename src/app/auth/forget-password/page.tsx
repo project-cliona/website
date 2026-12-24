@@ -3,6 +3,7 @@
 import { useSearchParams, useRouter } from 'next/navigation'
 import { useState, Suspense } from 'react'
 import { Input } from '@/components/ui/Input'
+import { PasswordInput } from '@/components/ui/PasswordInput'
 import { Label } from '@/components/ui/Label'
 import { Button } from '@/components/ui/Button'
 import { apiClient } from '@/lib/axios'
@@ -107,8 +108,8 @@ function ForgetPasswordForm() {
 
                         <div className="space-y-1">
                             <Label>New Password</Label>
-                            <Input
-                                type="password"
+                            <PasswordInput
+                                autoComplete="new-password"
                                 value={Password}
                                 onChange={(e) => setPassword(e.target.value)}
                                 placeholder="Enter new password"
@@ -117,8 +118,8 @@ function ForgetPasswordForm() {
 
                         <div className="space-y-1">
                             <Label>Confirm Password</Label>
-                            <Input
-                                type="password"
+                            <PasswordInput
+                                autoComplete="new-password"
                                 value={confirmPassword}
                                 onChange={(e) => setConfirmPassword(e.target.value)}
                                 placeholder="Confirm new password"

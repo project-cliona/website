@@ -7,6 +7,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { signupSchema, SignupForm } from '@/lib/schema/common.schema'
 import { useState } from 'react'
 import { Input } from '@/components/ui/Input'
+import { PasswordInput } from '@/components/ui/PasswordInput'
 import { Label } from '@/components/ui/Label'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Button } from '@/components/ui/Button'
@@ -167,7 +168,7 @@ export default function Signup() {
             name="password"
             control={control}
             render={({ field }) => (
-              <Input id="password" type="password" {...field} />
+              <PasswordInput id="password" autoComplete="new-password" {...field} />
             )}
           />
           {errors.password && (
@@ -181,7 +182,7 @@ export default function Signup() {
             name="confirmPassword"
             control={control}
             render={({ field }) => (
-              <Input id="confirmPassword" type="password" {...field} />
+              <PasswordInput id="confirmPassword" autoComplete="new-password" {...field} />
             )}
           />
           {errors.confirmPassword && (

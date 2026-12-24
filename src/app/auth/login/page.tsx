@@ -6,6 +6,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useState } from 'react'
 import { loginSchema, LoginForm } from '@/lib/schema/common.schema'
 import { Input } from '@/components/ui/Input'
+import { PasswordInput } from '@/components/ui/PasswordInput'
 import { Label } from '@/components/ui/Label'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Button } from '@/components/ui/Button'
@@ -141,7 +142,7 @@ export default function Login() {
             name="password"
             control={control}
             render={({ field }) => (
-              <Input id="password" type="password" {...field} />
+              <PasswordInput id="password" {...field} />
             )}
           />
           {errors.password && (
