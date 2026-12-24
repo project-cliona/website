@@ -1,16 +1,6 @@
 import type { LucideIcon } from "lucide-react";
-import {
-  Blocks,
-  Bot,
-  CreditCard,
-  FileSpreadsheet,
-  MessagesSquare,
-  ShoppingBag,
-  ShoppingCart,
-  Sparkles,
-  Terminal,
-  Workflow,
-} from "lucide-react";
+import { Blocks, Bot } from "lucide-react";
+import { BRAND_ICONS, type BrandIcon } from "./brandIcons";
 
 export type IntegrationCategory = "ai" | "ecommerce" | "payments" | "productivity" | "crm";
 
@@ -35,7 +25,8 @@ export interface CatalogApp {
   description?: string;
   status: "available" | "coming_soon";
   isNew?: boolean;
-  logo: { icon: LucideIcon; bg: string; fg: string };
+  /** The app's own mark (preferred), or a drawn tile when none is available. */
+  logo: { brand: BrandIcon } | { icon: LucideIcon; bg: string; fg: string };
 }
 
 /**
@@ -54,7 +45,7 @@ export const CATALOG: CatalogApp[] = [
       "Ask Claude how a campaign did, tidy up your contacts or draft a template. You choose what it can do and which WhatsApp number it uses.",
     status: "available",
     isNew: true,
-    logo: { icon: Sparkles, bg: "bg-[#d97757]", fg: "text-white" },
+    logo: { brand: BRAND_ICONS.claude },
   },
   {
     slug: "mcp-clients",
@@ -66,7 +57,7 @@ export const CATALOG: CatalogApp[] = [
       "Squalto works with any client that speaks the Model Context Protocol. Use the sign-in flow, or an API key for developer tools.",
     status: "available",
     isNew: true,
-    logo: { icon: Terminal, bg: "bg-slate-900", fg: "text-white" },
+    logo: { brand: BRAND_ICONS.mcp },
   },
   {
     slug: "chatgpt",
@@ -74,7 +65,8 @@ export const CATALOG: CatalogApp[] = [
     category: "ai",
     summary: "Manage your workspace from ChatGPT by chat.",
     status: "coming_soon",
-    logo: { icon: Bot, bg: "bg-emerald-600", fg: "text-white" },
+    // OpenAI asked Simple Icons to remove its logo; add the official mark from openai.com/brand if approved.
+    logo: { icon: Bot, bg: "bg-slate-900", fg: "text-white" },
   },
   {
     slug: "google-sheets",
@@ -82,7 +74,7 @@ export const CATALOG: CatalogApp[] = [
     category: "productivity",
     summary: "Keep contacts in sync with a sheet, no CSV uploads.",
     status: "coming_soon",
-    logo: { icon: FileSpreadsheet, bg: "bg-green-600", fg: "text-white" },
+    logo: { brand: BRAND_ICONS.googleSheets },
   },
   {
     slug: "shopify",
@@ -90,7 +82,7 @@ export const CATALOG: CatalogApp[] = [
     category: "ecommerce",
     summary: "Order updates and abandoned-cart reminders on WhatsApp.",
     status: "coming_soon",
-    logo: { icon: ShoppingBag, bg: "bg-lime-600", fg: "text-white" },
+    logo: { brand: BRAND_ICONS.shopify },
   },
   {
     slug: "woocommerce",
@@ -98,7 +90,7 @@ export const CATALOG: CatalogApp[] = [
     category: "ecommerce",
     summary: "Recover carts and follow up on orders automatically.",
     status: "coming_soon",
-    logo: { icon: ShoppingCart, bg: "bg-purple-600", fg: "text-white" },
+    logo: { brand: BRAND_ICONS.woocommerce },
   },
   {
     slug: "razorpay",
@@ -106,7 +98,7 @@ export const CATALOG: CatalogApp[] = [
     category: "payments",
     summary: "Send payment links and payment reminders on WhatsApp.",
     status: "coming_soon",
-    logo: { icon: CreditCard, bg: "bg-blue-600", fg: "text-white" },
+    logo: { brand: BRAND_ICONS.razorpay },
   },
   {
     slug: "hubspot",
@@ -114,7 +106,7 @@ export const CATALOG: CatalogApp[] = [
     category: "crm",
     summary: "Sync contacts and log WhatsApp conversations to your CRM.",
     status: "coming_soon",
-    logo: { icon: MessagesSquare, bg: "bg-orange-500", fg: "text-white" },
+    logo: { brand: BRAND_ICONS.hubspot },
   },
   {
     slug: "zapier",
@@ -122,7 +114,7 @@ export const CATALOG: CatalogApp[] = [
     category: "crm",
     summary: "Trigger WhatsApp messages from thousands of apps.",
     status: "coming_soon",
-    logo: { icon: Workflow, bg: "bg-orange-600", fg: "text-white" },
+    logo: { brand: BRAND_ICONS.zapier },
   },
   {
     slug: "webhooks",
