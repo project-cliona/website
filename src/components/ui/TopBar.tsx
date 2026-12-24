@@ -21,11 +21,15 @@ export function TopBar() {
 
   return (
     <>
-      <div className="sticky top-0 z-30 h-14 px-6 flex items-center gap-4 border-b border-border bg-card/80 backdrop-blur-sm">
-        <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-caption">
+      <div className="sticky top-0 z-30 h-14 px-4 md:px-6 flex items-center gap-2 md:gap-4 border-b border-border bg-card/80 backdrop-blur-sm">
+        <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-caption">
           {breadcrumb.map((seg, i) => (
-            <span key={i} className="flex items-center gap-1.5">
-              {i > 0 && <ChevronRight className="h-3 w-3 text-muted-foreground" />}
+            // On phones only the current page is shown, so the bar never overflows.
+            <span
+              key={i}
+              className={`items-center gap-1.5 ${i === breadcrumb.length - 1 ? "flex min-w-0" : "hidden sm:flex"}`}
+            >
+              {i > 0 && <ChevronRight className="hidden h-3 w-3 shrink-0 text-muted-foreground sm:block" />}
               {seg.href ? (
                 <Link
                   href={seg.href}
@@ -34,7 +38,7 @@ export function TopBar() {
                   {seg.label}
                 </Link>
               ) : (
-                <span className="text-foreground">{seg.label}</span>
+                <span className="truncate text-foreground">{seg.label}</span>
               )}
             </span>
           ))}
@@ -61,10 +65,11 @@ export function TopBar() {
         <button
           type="button"
           onClick={() => setAiOpen(true)}
-          className="h-10 px-4 rounded-md inline-flex items-center gap-1.5 text-sm font-semibold text-white bg-ai-gradient shadow-e2 hover:shadow-e3 transition-shadow duration-[var(--motion-fast)] focus-ring"
+          aria-label="Get AI Insight"
+          className="h-10 shrink-0 px-3 sm:px-4 rounded-md inline-flex items-center gap-1.5 text-sm font-semibold text-white bg-ai-gradient shadow-e2 hover:shadow-e3 transition-shadow duration-[var(--motion-fast)] focus-ring"
         >
           <Sparkles className="h-4 w-4" />
-          Get AI Insight
+          <span className="hidden sm:inline">Get AI Insight</span>
         </button>
       </div>
 
