@@ -1,6 +1,7 @@
 import { authenticatedApiClient } from "@/lib/axios";
 
-export type ApiKeyScope = "whatsapp";
+/** "whatsapp": the REST SDK. "mcp": MCP clients such as Claude Code. */
+export type ApiKeyScope = "whatsapp" | "mcp";
 export type ApiKeyStatus = "active" | "revoked";
 
 /** Public shape returned by the backend — never includes the secret. */

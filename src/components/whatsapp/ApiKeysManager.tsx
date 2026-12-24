@@ -11,6 +11,8 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/Card";
+import { Checkbox } from "@/components/ui/checkbox";
+import { CodeBlock } from "@/components/ui/CodeBlock";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
 import {
@@ -33,6 +35,7 @@ import {
   TableSubject,
 } from "@/components/ui/table";
 import { notify } from "@/lib/toast";
+import { claudeCodeCommand } from "@/lib/mcp";
 import {
   createApiKey,
   fetchApiKeys,
@@ -64,6 +67,7 @@ export function ApiKeysManager() {
   const qc = useQueryClient();
   const [modalOpen, setModalOpen] = useState(false);
   const [label, setLabel] = useState("");
+  const [mcpAccess, setMcpAccess] = useState(false);
   // Holds the freshly-created key (with secret) until the user dismisses it.
   const [created, setCreated] = useState<CreatedApiKey | null>(null);
 
@@ -73,10 +77,16 @@ export function ApiKeysManager() {
   });
 
   const createMutation = useMutation({
-    mutationFn: () => createApiKey({ label: label.trim() || undefined }),
+    mutationFn: () =>
+      createApiKey({
+        label: label.trim() || undefined,
+        // MCP keys keep SDK access too, so one key can serve both.
+        scopes: mcpAccess ? ["whatsapp", "mcp"] : undefined,
+      }),
     onSuccess: (key) => {
       setCreated(key);
       setLabel("");
+      setMcpAccess(false);
       qc.invalidateQueries({ queryKey: QUERY_KEY });
     },
     onError: (err) => notify.error(err, "Could not create API key"),
@@ -94,6 +104,7 @@ export function ApiKeysManager() {
   function openCreate() {
     setCreated(null);
     setLabel("");
+    setMcpAccess(false);
     setModalOpen(true);
   }
 
@@ -162,7 +173,11 @@ export function ApiKeysManager() {
                         primary={
                           <span className="font-mono text-xs">{key.sid}</span>
                         }
-                        secondary={key.label ?? "Untitled key"}
+                        secondary={
+                          key.scopes.includes("mcp")
+                            ? `${key.label ?? "Untitled key"} · MCP access`
+                            : (key.label ?? "Untitled key")
+                        }
                       />
                     </TableCell>
                     <TableCell>
@@ -255,6 +270,12 @@ export function ApiKeysManager() {
                   }
                 />
               </div>
+              {created.scopes.includes("mcp") && claudeCodeCommand(created.sid, created.secret) && (
+                <div className="space-y-1.5">
+                  <Label>Connect Claude Code</Label>
+                  <CodeBlock code={claudeCodeCommand(created.sid, created.secret)!} lang="bash" />
+                </div>
+              )}
             </ModalBody>
             <ModalFooter>
               <Button onClick={closeModal}>Done</Button>
@@ -280,6 +301,21 @@ export function ApiKeysManager() {
                     if (e.key === "Enter") createMutation.mutate();
                   }}
                 />
+              </div>
+              <div className="mt-4 flex items-start gap-2">
+                <Checkbox
+                  id="key-mcp"
+                  checked={mcpAccess}
+                  onCheckedChange={(checked) => setMcpAccess(checked === true)}
+                  className="mt-0.5"
+                />
+                <Label htmlFor="key-mcp" className="text-sm font-normal leading-snug">
+                  Allow MCP access
+                  <span className="block text-caption text-muted-foreground">
+                    Lets AI tools such as Claude Code manage contacts, templates and
+                    campaigns, and send messages, with this key.
+                  </span>
+                </Label>
               </div>
             </ModalBody>
             <ModalFooter>
