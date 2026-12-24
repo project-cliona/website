@@ -15,6 +15,7 @@ import { authenticatedApiClient } from "@/lib/axios";
 import { KycFormType, kycSchema } from "@/lib/schema/common.schema";
 import { useUser } from "@/providers/userProvider";
 import { notify } from "@/lib/toast";
+import { JUST_ONBOARDED_KEY } from "@/lib/onboarding";
 
 const RESEND_COOLDOWN_SEC = 60;
 // Matches the backend OTP lifetime: within it, a page refresh reuses the code
@@ -128,6 +129,9 @@ export default function OnboardingPage() {
   }, [userAuthLoading, user, router]);
 
   const onSubmit = async (data: KycFormType) => {
+    // Brand-new account (vs. an older one only verifying its email): the
+    // dashboard greets it with "Welcome" instead of "Welcome back".
+    const isFirstSetup = profile?.profileStatus === "incomplete";
     if (needsVerification && !/^\d{6}$/.test(otp)) {
       setOtpError("Enter the 6-digit code from your email");
       return;
@@ -159,6 +163,7 @@ export default function OnboardingPage() {
 
     try {
       sessionStorage.removeItem(sentAtKey(freshUser?.userId ?? 0));
+      if (isFirstSetup) sessionStorage.setItem(JUST_ONBOARDED_KEY, "1");
     } catch {
       /* ignore */
     }

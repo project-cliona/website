@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { BarChart3, Send, CheckCircle, Book, Plus, Users, FileText } from "lucide-react";
@@ -12,10 +13,24 @@ import { fetchWhatsappDashboard } from "@/lib/api/whatsapp/dashboard";
 import { ConnectWabaCard } from "@/components/whatsapp/ConnectWabaCard";
 import { useWaba } from "@/providers/wabaProvider";
 import { useUser } from "@/providers/userProvider";
+import { JUST_ONBOARDED_KEY } from "@/lib/onboarding";
 
 export default function Dashboard() {
   const { profile } = useUser();
   const firstName = profile?.fullName?.split(" ")[0] ?? "there";
+
+  // First visit right after onboarding says "Welcome", every later one "Welcome back".
+  const [isNewUser, setIsNewUser] = useState(false);
+  useEffect(() => {
+    try {
+      if (sessionStorage.getItem(JUST_ONBOARDED_KEY)) {
+        sessionStorage.removeItem(JUST_ONBOARDED_KEY);
+        setIsNewUser(true);
+      }
+    } catch {
+      /* storage unavailable: fall back to "Welcome back" */
+    }
+  }, []);
 
   const { hasWaba, isLoading: wabaLoading } = useWaba();
 
@@ -27,8 +42,12 @@ export default function Dashboard() {
   return (
     <div className="space-y-6">
       <PageHeading
-        title={`Welcome back, ${firstName}!`}
-        subtitle="Here's what's happening with your WhatsApp campaigns today."
+        title={isNewUser ? `Welcome, ${firstName}!` : `Welcome back, ${firstName}!`}
+        subtitle={
+          isNewUser
+            ? "Your account is ready. Let's get your first WhatsApp campaign out."
+            : "Here's what's happening with your WhatsApp campaigns today."
+        }
         actions={
           <>
             <Button variant="outline" asChild>
