@@ -16,17 +16,20 @@ function ForgetPasswordForm() {
     const [otp, setOtp] = useState('')
     const [loading, setLoading] = useState(false)
     const [otpSent, setOtpSent] = useState(false)
-    const [Email, setEmail] = useState("")
+    const [Email, setEmail] = useState(email ?? "")
     const [Password, setPassword] = useState("")
     const [confirmPassword, setConfirmPassword] = useState("")
 
     const sendOtp = async () => {
         try {
             setLoading(true)
-            if (email) {
-                setEmail(email);
+            const target = (email ?? Email).trim()
+            if (!target) {
+                notify.error('Please enter your email')
+                return
             }
-            await apiClient().post('/auth/forgetPassword', { email: Email })
+            setEmail(target)
+            await apiClient().post('/auth/forgetPassword', { email: target })
             setOtpSent(true)
             notify.success('OTP sent to your email')
         } catch (err) {
