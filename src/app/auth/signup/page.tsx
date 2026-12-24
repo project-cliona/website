@@ -74,6 +74,8 @@ export default function Signup() {
       panelTitle="Start engaging customers."
       panelSubtitle="Send campaigns, automate replies, and grow with every conversation — across WhatsApp, RCS, and SMS."
       panelTagline="AI-First WhatsApp & RCS Engagement Platform"
+      heroImage="/auth/signup-model-hd.jpg"
+      heroAlt="Smiling woman reading a message on her phone"
     >
       {/* Cross-link under heading */}
       <p className="text-small text-muted-foreground mt-2">

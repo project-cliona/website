@@ -82,6 +82,8 @@ export default function Login() {
       panelTitle="Welcome back."
       panelSubtitle="Pick up where you left off — manage WhatsApp, RCS, and SMS campaigns from one place."
       panelTagline="AI-First WhatsApp & RCS Engagement Platform"
+      heroImage="/auth/login-model-hd.jpg"
+      heroAlt="Smiling woman reading a message on her phone"
     >
       {/* Cross-link under heading */}
       <p className="text-small text-muted-foreground mt-2">
