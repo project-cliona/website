@@ -4,10 +4,11 @@ import Link from 'next/link'
 import { useForm, Controller } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useState } from 'react'
+import { Mail } from 'lucide-react'
 import { loginSchema, LoginForm } from '@/lib/schema/common.schema'
 import { Input } from '@/components/ui/Input'
+import { PasswordInput } from '@/components/ui/PasswordInput'
 import { Label } from '@/components/ui/Label'
-import { Checkbox } from '@/components/ui/checkbox'
 import { Button } from '@/components/ui/Button'
 import { AuthLayout } from '@/components/auth/AuthLayout'
 import { apiClient } from '@/lib/axios'
@@ -26,8 +27,7 @@ export default function Login() {
     resolver: zodResolver(loginSchema),
     defaultValues: {
       email: '',
-      password: '',
-      rememberMe: false
+      password: ''
     }
   })
 
@@ -80,8 +80,10 @@ export default function Login() {
     <AuthLayout
       title="Login to your account"
       panelTitle="Welcome back."
-      panelSubtitle="Pick up where you left off — manage WhatsApp, RCS, and SMS campaigns from one place."
-      panelTagline="AI-First WhatsApp & RCS Engagement Platform"
+      panelSubtitle="Pick up where you left off — manage your WhatsApp campaigns from one place."
+      panelTagline="AI-First WhatsApp Engagement Platform"
+      heroImage="/auth/login-model-hd.jpg"
+      heroAlt="Smiling woman reading a message on her phone"
     >
       {/* Cross-link under heading */}
       <p className="text-small text-muted-foreground mt-2">
@@ -107,6 +109,12 @@ export default function Login() {
             <path fill="#EA4335" d="M272 107.6c37.4-.6 73.4 13.3 100.6 38.6l75.4-75.4C404.1 25.7 343.8 0 272 0 169.1 0 77.4 60.8 33.3 147.9l90.1 68.7C144.5 154.2 203 107.6 272 107.6z" />
           </svg>
           <span>Continue with Google</span>
+        </Button>
+        <Button variant="outline" size="lg" className="w-full justify-center gap-3" asChild>
+          <Link href="/auth/verify">
+            <Mail className="h-5 w-5 text-muted-foreground" />
+            <span>Continue with email code</span>
+          </Link>
         </Button>
       </div>
 
@@ -139,7 +147,7 @@ export default function Login() {
             name="password"
             control={control}
             render={({ field }) => (
-              <Input id="password" type="password" {...field} />
+              <PasswordInput id="password" {...field} />
             )}
           />
           {errors.password && (
@@ -147,21 +155,7 @@ export default function Login() {
           )}
         </div>
 
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Controller
-              name="rememberMe"
-              control={control}
-              render={({ field }) => (
-                <Checkbox
-                  checked={field.value}
-                  onCheckedChange={(checked) => field.onChange(checked === true)}
-                />
-              )}
-            />
-            <Label className="text-sm font-normal">Remember me</Label>
-          </div>
-
+        <div className="flex justify-end">
           <Link
             href="/auth/forget-password"
             className="text-sm text-primary font-medium hover:underline"
@@ -174,16 +168,6 @@ export default function Login() {
           {loading ? 'Signing in...' : 'Login'}
         </Button>
       </form>
-
-      {/* Magic link / passwordless */}
-      <div className="mt-4 text-center">
-        <Link
-          href="/auth/verify"
-          className="text-sm text-muted-foreground hover:text-foreground hover:underline"
-        >
-          Email me a sign-in link
-        </Link>
-      </div>
     </AuthLayout>
   )
 }

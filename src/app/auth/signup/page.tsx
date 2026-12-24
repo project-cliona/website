@@ -7,6 +7,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { signupSchema, SignupForm } from '@/lib/schema/common.schema'
 import { useState } from 'react'
 import { Input } from '@/components/ui/Input'
+import { PasswordInput } from '@/components/ui/PasswordInput'
 import { Label } from '@/components/ui/Label'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Button } from '@/components/ui/Button'
@@ -14,9 +15,11 @@ import { AuthLayout } from '@/components/auth/AuthLayout'
 import { apiClient } from '@/lib/axios'
 import { supabase } from '@/lib/supabase/client'
 import { notify } from '@/lib/toast'
+import { useUser } from '@/providers/userProvider'
 
 export default function Signup() {
   const router = useRouter()
+  const { refetchUser } = useUser()
   const [loading, setLoading] = useState(false)
 
   const {
@@ -36,18 +39,36 @@ export default function Signup() {
   })
 
   const onSubmit = async (data: SignupForm) => {
+    setLoading(true)
     try {
-      setLoading(true)
       await apiClient().post('/auth/signup', {
         username: data.name,
         email: data.email,
         password: data.password
       })
-      reset()
-      notify.success('Account created! Check your email for the OTP.')
-      router.push(`/auth/verify?email=${encodeURIComponent(data.email)}`)
     } catch (error) {
       notify.error(error, 'Could not create account')
+      setLoading(false)
+      return
+    }
+
+    // Sign straight in: email verification happens together with KYC on
+    // /kyc, where the backend refuses to complete the profile without the
+    // emailed code. (Logging in later lands on the same step.)
+    try {
+      const login = await apiClient().post('/auth/login', {
+        email: data.email,
+        password: data.password
+      })
+      localStorage.setItem('accessToken', login.data.result.accessToken)
+      await refetchUser()
+      reset()
+      notify.success('Account created! Check your email for the verification code.')
+      router.push('/kyc')
+    } catch {
+      // The account exists at this point; only the automatic sign-in failed.
+      notify.success('Account created! Please log in to continue.')
+      router.push('/auth/login')
     } finally {
       setLoading(false)
     }
@@ -72,8 +93,10 @@ export default function Signup() {
     <AuthLayout
       title="Create your account"
       panelTitle="Start engaging customers."
-      panelSubtitle="Send campaigns, automate replies, and grow with every conversation — across WhatsApp, RCS, and SMS."
-      panelTagline="AI-First WhatsApp & RCS Engagement Platform"
+      panelSubtitle="Send campaigns, automate replies, and grow with every conversation — all on WhatsApp."
+      panelTagline="AI-First WhatsApp Engagement Platform"
+      heroImage="/auth/signup-model-hd.jpg"
+      heroAlt="Smiling woman reading a message on her phone"
     >
       {/* Cross-link under heading */}
       <p className="text-small text-muted-foreground mt-2">
@@ -145,7 +168,7 @@ export default function Signup() {
             name="password"
             control={control}
             render={({ field }) => (
-              <Input id="password" type="password" {...field} />
+              <PasswordInput id="password" autoComplete="new-password" {...field} />
             )}
           />
           {errors.password && (
@@ -159,7 +182,7 @@ export default function Signup() {
             name="confirmPassword"
             control={control}
             render={({ field }) => (
-              <Input id="confirmPassword" type="password" {...field} />
+              <PasswordInput id="confirmPassword" autoComplete="new-password" {...field} />
             )}
           />
           {errors.confirmPassword && (

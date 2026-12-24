@@ -1,145 +1,224 @@
 'use client'
 
+import Link from 'next/link'
 import { useSearchParams, useRouter } from 'next/navigation'
-import { useState, Suspense } from 'react'
+import { useEffect, useState, Suspense, FormEvent } from 'react'
 import { Input } from '@/components/ui/Input'
+import { PasswordInput } from '@/components/ui/PasswordInput'
 import { Label } from '@/components/ui/Label'
 import { Button } from '@/components/ui/Button'
+import { AuthLayout } from '@/components/auth/AuthLayout'
 import { apiClient } from '@/lib/axios'
 import { notify } from '@/lib/toast'
 
+const RESEND_COOLDOWN_SEC = 60
+
 function ForgetPasswordForm() {
-    const router = useRouter()
-    const searchParams = useSearchParams()
+  const router = useRouter()
+  const searchParams = useSearchParams()
 
-    const email = searchParams.get('email')
-    const [otp, setOtp] = useState('')
-    const [loading, setLoading] = useState(false)
-    const [otpSent, setOtpSent] = useState(false)
-    const [Email, setEmail] = useState("")
-    const [Password, setPassword] = useState("")
-    const [confirmPassword, setConfirmPassword] = useState("")
+  const [email, setEmail] = useState(searchParams.get('email') ?? '')
+  const [otp, setOtp] = useState('')
+  const [password, setPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
+  const [otpSent, setOtpSent] = useState(false)
+  const [loading, setLoading] = useState(false)
+  const [cooldown, setCooldown] = useState(0)
+  const [error, setError] = useState<string>()
 
-    const sendOtp = async () => {
-        try {
-            setLoading(true)
-            if (email) {
-                setEmail(email);
-            }
-            await apiClient().post('/auth/forgetPassword', { email: Email })
-            setOtpSent(true)
-            notify.success('OTP sent to your email')
-        } catch (err) {
-            notify.error(err, 'Could not send reset OTP')
-        } finally {
-            setLoading(false)
-        }
+  useEffect(() => {
+    if (cooldown <= 0) return
+    const id = window.setTimeout(() => setCooldown((c) => c - 1), 1000)
+    return () => window.clearTimeout(id)
+  }, [cooldown])
+
+  const sendCode = async () => {
+    const target = email.trim()
+    if (!/^\S+@\S+\.\S+$/.test(target)) {
+      notify.error('Please enter a valid email')
+      return
     }
-
-    const verifyOtp = async () => {
-        try {
-            if (Password.length < 8) {
-                notify.error("Password must be at least 8 characters")
-                return
-            }
-            if (Password !== confirmPassword) {
-                notify.error("Passwords do not match")
-                return
-            }
-
-            setLoading(true)
-
-            await apiClient().post('/auth/resetPassword', {
-                email: Email,
-                otp,
-                password: Password
-            })
-            notify.success('Password reset successfully. Please log in.')
-            router.push('/auth/login')
-        } catch (err) {
-            notify.error(err, 'Could not reset password')
-        } finally {
-            setLoading(false)
-        }
+    try {
+      setLoading(true)
+      setEmail(target)
+      await apiClient().post('/auth/forgetPassword', { email: target })
+      setOtpSent(true)
+      setCooldown(RESEND_COOLDOWN_SEC)
+      notify.success(`If an account exists for ${target}, a reset code is on its way`)
+    } catch (err) {
+      notify.error(err, 'Could not send reset code')
+    } finally {
+      setLoading(false)
     }
+  }
 
-    return (
-        <div className="min-h-screen flex items-center justify-center px-4">
-            <div className="max-w-md w-full border rounded-xl p-8 space-y-6">
-                <div className="text-center">
-                    <h1 className="text-2xl font-semibold">Enter your email</h1>
-                    <p className="text-sm text-gray-500 mt-1">
-                        We'll send an OTP to your email
-                    </p>
-                </div>
+  const resetPassword = async () => {
+    if (otp.length !== 6) {
+      setError('Enter the 6-digit code from your email')
+      return
+    }
+    if (password.length < 8) {
+      setError('Password must be at least 8 characters')
+      return
+    }
+    if (password !== confirmPassword) {
+      setError('Passwords do not match')
+      return
+    }
+    setError(undefined)
 
-                <div className="space-y-1">
-                    <Label>Email</Label>
-                    <Input value={Email} onChange={(e) => setEmail(e.target.value)}
-                        disabled={!!email} />
-                </div>
+    try {
+      setLoading(true)
+      await apiClient().post('/auth/resetPassword', { email, otp, password })
+      notify.success('Password reset successfully. Please log in.')
+      router.push('/auth/login')
+    } catch (err) {
+      notify.error(err, 'Could not reset password')
+    } finally {
+      setLoading(false)
+    }
+  }
 
-                {/* Send OTP */}
-                {!otpSent && (
-                    <Button
-                        className="w-full"
-                        onClick={sendOtp}
-                        disabled={loading}
-                    >
-                        {loading ? 'Sending OTP...' : 'Send OTP'}
-                    </Button>
-                )}
+  const onSubmit = (e: FormEvent) => {
+    e.preventDefault()
+    if (otpSent) void resetPassword()
+    else void sendCode()
+  }
 
-                {/* OTP Input */}
-                {otpSent && (
-                    <>
-                        <div className="space-y-1">
-                            <Label>Enter OTP</Label>
-                            <Input
-                                value={otp}
-                                onChange={(e) => setOtp(e.target.value)}
-                                placeholder="6-digit OTP"
-                            />
-                        </div>
+  return (
+    <AuthLayout
+      title={otpSent ? 'Set a new password' : 'Forgot your password?'}
+      panelTitle="Back in a minute."
+      panelSubtitle="Reset your password with a one-time code and pick up right where you left off."
+      panelTagline="AI-First WhatsApp Engagement Platform"
+      heroImage="/auth/signup-model-hd.jpg"
+      heroAlt="Smiling woman reading a message on her phone"
+    >
+      <p className="text-small text-muted-foreground mt-2">
+        {otpSent ? (
+          <>
+            Enter the code we sent to{' '}
+            <span className="font-medium text-foreground break-all">{email}</span> and choose a
+            new password.
+          </>
+        ) : (
+          "Enter your account email and we'll send you a reset code."
+        )}
+      </p>
 
-                        <div className="space-y-1">
-                            <Label>New Password</Label>
-                            <Input
-                                type="password"
-                                value={Password}
-                                onChange={(e) => setPassword(e.target.value)}
-                                placeholder="Enter new password"
-                            />
-                        </div>
-
-                        <div className="space-y-1">
-                            <Label>Confirm Password</Label>
-                            <Input
-                                type="password"
-                                value={confirmPassword}
-                                onChange={(e) => setConfirmPassword(e.target.value)}
-                                placeholder="Confirm new password"
-                            />
-                        </div>
-
-                        <Button
-                            className="w-full"
-                            onClick={verifyOtp}
-                            disabled={loading || otp.length !== 6}
-                        >
-                            {loading ? 'Verifying...' : 'Verify OTP'}
-                        </Button>
-                    </>
-                )}
+      <form onSubmit={onSubmit} className="mt-8 space-y-5" noValidate>
+        {!otpSent ? (
+          <div className="space-y-1.5">
+            <Label htmlFor="email">Email</Label>
+            <Input
+              id="email"
+              type="email"
+              autoComplete="email"
+              placeholder="you@company.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              autoFocus
+            />
+          </div>
+        ) : (
+          <>
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between">
+                <Label htmlFor="otp">Reset code</Label>
+                <button
+                  type="button"
+                  onClick={() => void sendCode()}
+                  disabled={loading || cooldown > 0}
+                  className="text-sm text-primary font-medium hover:underline disabled:cursor-not-allowed disabled:text-muted-foreground disabled:no-underline"
+                >
+                  {cooldown > 0 ? `Resend in ${cooldown}s` : 'Resend code'}
+                </button>
+              </div>
+              <Input
+                id="otp"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                maxLength={6}
+                placeholder="Enter 6-digit code"
+                value={otp}
+                onChange={(e) => {
+                  setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))
+                  setError(undefined)
+                }}
+                className="tracking-[0.3em] placeholder:tracking-normal"
+                autoFocus
+              />
             </div>
-        </div>
-    )
+
+            <div className="space-y-1.5">
+              <Label htmlFor="password">New password</Label>
+              <PasswordInput
+                id="password"
+                autoComplete="new-password"
+                placeholder="At least 8 characters"
+                value={password}
+                onChange={(e) => {
+                  setPassword(e.target.value)
+                  setError(undefined)
+                }}
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="confirmPassword">Confirm new password</Label>
+              <PasswordInput
+                id="confirmPassword"
+                autoComplete="new-password"
+                value={confirmPassword}
+                onChange={(e) => {
+                  setConfirmPassword(e.target.value)
+                  setError(undefined)
+                }}
+              />
+            </div>
+
+            {error && <p className="text-xs text-destructive">{error}</p>}
+          </>
+        )}
+
+        <Button type="submit" size="lg" className="w-full" loading={loading} disabled={loading}>
+          {otpSent
+            ? loading ? 'Resetting...' : 'Reset password'
+            : loading ? 'Sending code...' : 'Send reset code'}
+        </Button>
+
+        {otpSent && (
+          <p className="text-center text-sm text-muted-foreground">
+            Wrong email?{' '}
+            <button
+              type="button"
+              onClick={() => {
+                setOtpSent(false)
+                setOtp('')
+                setError(undefined)
+              }}
+              className="font-medium text-primary hover:underline"
+            >
+              Use a different email
+            </button>
+          </p>
+        )}
+      </form>
+
+      <p className="mt-8 text-center text-sm text-muted-foreground">
+        Remembered it?{' '}
+        <Link href="/auth/login" className="text-primary font-medium hover:underline">
+          Back to login
+        </Link>
+      </p>
+    </AuthLayout>
+  )
 }
 
-export default function VerifyEmail() {
-    return (
-        <Suspense fallback={<div className="min-h-screen flex items-center justify-center">Loading...</div>}>
-            <ForgetPasswordForm />
-        </Suspense>
-    )
+export default function ForgetPasswordPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen flex items-center justify-center">Loading...</div>}>
+      <ForgetPasswordForm />
+    </Suspense>
+  )
 }
