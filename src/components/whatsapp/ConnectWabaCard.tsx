@@ -25,8 +25,8 @@ interface ConnectWabaCardProps {
 
 export function ConnectWabaCard({
   variant = "full",
-  title = "Connect your WhatsApp Business Account",
-  description = "Connect an account to start sending campaigns, managing templates and tracking delivery reports.",
+  title = "Finish your setup",
+  description = "Connect WhatsApp to start sending campaigns.",
   className,
 }: ConnectWabaCardProps) {
   const { setSelectedWabaId } = useWaba();
@@ -51,7 +51,7 @@ export function ConnectWabaCard({
 
   return (
     <Card className={`p-6 ${className ?? ""}`}>
-      <h3 className="text-h3 mb-2">{title}</h3>
+      <h3 className="text-h3 mb-0.5">{title}</h3>
       <p className="text-small text-muted-foreground mb-4">{description}</p>
       {button}
       {error && (
@@ -61,7 +61,7 @@ export function ConnectWabaCard({
       )}
 
       {/* Help for first-timers: the guide walks through Meta's popup step by step. */}
-      <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-border pt-4">
+      <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border pt-3">
         <span className="mr-1 text-small text-muted-foreground">Need help getting set up?</span>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
