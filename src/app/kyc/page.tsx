@@ -176,12 +176,12 @@ export default function OnboardingPage() {
 
   return (
     <div className="grid min-h-screen md:grid-cols-2">
-      {/* Left: form */}
+      {/* Right (md+): form */}
       <motion.div
         initial={{ opacity: 0, y: 6 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.24 }}
-        className="flex flex-col px-6 py-10 md:px-12 lg:px-16"
+        className="flex flex-col px-6 py-10 md:order-2 md:px-12 lg:px-16"
       >
         <div className="flex items-center gap-2.5">
           <Image src="/logo-mark.svg" alt="" width={28} height={28} />
@@ -376,8 +376,8 @@ export default function OnboardingPage() {
         </div>
       </motion.div>
 
-      {/* Right: feature carousel */}
-      <aside className="relative hidden overflow-hidden bg-primary-50 px-10 py-12 md:flex lg:px-16">
+      {/* Left (md+): feature carousel */}
+      <aside className="relative hidden overflow-hidden bg-primary-50 px-10 py-12 md:order-1 md:flex lg:px-16">
         <FeatureCarousel />
       </aside>
     </div>
