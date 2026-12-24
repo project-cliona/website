@@ -16,6 +16,7 @@ const STATIC_MAP: Record<string, string> = {
   "/app/whatsapp/automations": "Automations",
   "/app/whatsapp/analytics": "Analytics",
   "/app/whatsapp/accounts-health": "Accounts Health",
+  "/app/whatsapp/setup-guide": "Setup Guide",
   "/app/rcs": "RCS",
   "/app/rcs/sendMessage": "Send Message",
   "/app/rcs/templates": "Templates",
