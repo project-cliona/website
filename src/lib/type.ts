@@ -87,6 +87,8 @@ export interface User {
   userId: number;
   email: string;
   role: Role;
+  /** From GET /auth/me (read fresh from the DB). Onboarding requires it. */
+  isEmailConfirmed?: boolean;
 }
 
 export interface UserProfile {

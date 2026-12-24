@@ -87,7 +87,12 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
 
         if (!profile) return;
 
-        if (profile?.profileStatus === "incomplete") {
+        // Onboarding (/kyc) = verify email + KYC in one step. Logging in again
+        // after abandoning the OTP screen must not skip verification, so an
+        // unverified email gates exactly like an incomplete profile.
+        const needsOnboarding =
+            profile?.profileStatus === "incomplete" || user?.isEmailConfirmed === false;
+        if (needsOnboarding) {
             if (pathname !== "/kyc") router.replace("/kyc");
             return;
         }

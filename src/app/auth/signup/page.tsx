@@ -14,9 +14,11 @@ import { AuthLayout } from '@/components/auth/AuthLayout'
 import { apiClient } from '@/lib/axios'
 import { supabase } from '@/lib/supabase/client'
 import { notify } from '@/lib/toast'
+import { useUser } from '@/providers/userProvider'
 
 export default function Signup() {
   const router = useRouter()
+  const { refetchUser } = useUser()
   const [loading, setLoading] = useState(false)
 
   const {
@@ -36,18 +38,36 @@ export default function Signup() {
   })
 
   const onSubmit = async (data: SignupForm) => {
+    setLoading(true)
     try {
-      setLoading(true)
       await apiClient().post('/auth/signup', {
         username: data.name,
         email: data.email,
         password: data.password
       })
-      reset()
-      notify.success('Account created! Check your email for the OTP.')
-      router.push(`/auth/verify?email=${encodeURIComponent(data.email)}`)
     } catch (error) {
       notify.error(error, 'Could not create account')
+      setLoading(false)
+      return
+    }
+
+    // Sign straight in: email verification happens together with KYC on
+    // /kyc, where the backend refuses to complete the profile without the
+    // emailed code. (Logging in later lands on the same step.)
+    try {
+      const login = await apiClient().post('/auth/login', {
+        email: data.email,
+        password: data.password
+      })
+      localStorage.setItem('accessToken', login.data.result.accessToken)
+      await refetchUser()
+      reset()
+      notify.success('Account created! Check your email for the verification code.')
+      router.push('/kyc')
+    } catch {
+      // The account exists at this point; only the automatic sign-in failed.
+      notify.success('Account created! Please log in to continue.')
+      router.push('/auth/login')
     } finally {
       setLoading(false)
     }
