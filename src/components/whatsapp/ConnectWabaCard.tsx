@@ -1,7 +1,17 @@
 "use client";
 
+import Link from "next/link";
+import { BookOpen, ChevronDown, FileText } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { ScheduleMeetingButton } from "@/components/whatsapp/ScheduleMeetingButton";
+import { WHATSAPP_SETUP_GUIDE_PATH } from "@/lib/support";
 import { useConnectWaba } from "@/hooks/useConnectWaba";
 import { useWaba } from "@/providers/wabaProvider";
 
@@ -49,6 +59,34 @@ export function ConnectWabaCard({
           {error}
         </div>
       )}
+
+      {/* Help for first-timers: the guide walks through Meta's popup step by step. */}
+      <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-border pt-4">
+        <span className="mr-1 text-small text-muted-foreground">Need help getting set up?</span>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline" size="sm">
+              <BookOpen className="h-4 w-4" />
+              Setup guide
+              <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" className="w-72">
+            <DropdownMenuItem asChild>
+              <Link href={WHATSAPP_SETUP_GUIDE_PATH} className="flex items-start gap-3 py-2">
+                <FileText className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                <span>
+                  <span className="block text-sm font-medium text-foreground">Step-by-step document</span>
+                  <span className="block text-xs text-muted-foreground">
+                    Every screen from this dashboard to a connected number
+                  </span>
+                </span>
+              </Link>
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+        <ScheduleMeetingButton size="sm" />
+      </div>
     </Card>
   );
 }
