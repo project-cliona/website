@@ -6,6 +6,7 @@ interface BreadcrumbSegment {
 const STATIC_MAP: Record<string, string> = {
   "/app": "Dashboard",
   "/app/services": "Services",
+  "/app/integrations": "Integrations",
   "/app/whatsapp": "WhatsApp",
   "/app/whatsapp/contacts": "Audience",
   "/app/whatsapp/sendMessage": "Send Message",

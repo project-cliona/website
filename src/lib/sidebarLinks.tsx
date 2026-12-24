@@ -48,6 +48,7 @@ export const whatsappLinks = [
   { label: "Delivery Reports", href: "/app/whatsapp/deliveryReport", icon: <ChartBar /> },
   { label: "Campaign Reports", href: "/app/whatsapp/campaignReport", icon: <ChartNoAxesColumnDecreasing /> },
   { label: "Developers", href: "/app/whatsapp/developers", icon: <Code2 /> },
+  { label: "Integrations", href: "/app/integrations", icon: <Plug /> },
 ];
 
 // Admin-only links — rendered behind a RoleGate (ROLE_ADMIN) in the sidebar.

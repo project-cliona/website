@@ -16,6 +16,7 @@ import { KycFormType, kycSchema } from "@/lib/schema/common.schema";
 import { useUser } from "@/providers/userProvider";
 import { notify } from "@/lib/toast";
 import { JUST_ONBOARDED_KEY } from "@/lib/onboarding";
+import { takeReturnTo } from "@/lib/returnTo";
 
 const RESEND_COOLDOWN_SEC = 60;
 // Matches the backend OTP lifetime: within it, a page refresh reuses the code
@@ -168,7 +169,8 @@ export default function OnboardingPage() {
       /* ignore */
     }
     notify.success("You're all set!");
-    router.push("/app");
+    // Back to an app's "Connect" consent if that is where the user started.
+    router.push(takeReturnTo() ?? "/app");
   };
 
   if (userAuthLoading || !user) {
