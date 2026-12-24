@@ -80,8 +80,8 @@ export default function Login() {
     <AuthLayout
       title="Login to your account"
       panelTitle="Welcome back."
-      panelSubtitle="Pick up where you left off — manage WhatsApp, RCS, and SMS campaigns from one place."
-      panelTagline="AI-First WhatsApp & RCS Engagement Platform"
+      panelSubtitle="Pick up where you left off — manage your WhatsApp campaigns from one place."
+      panelTagline="AI-First WhatsApp Engagement Platform"
       heroImage="/auth/login-model-hd.jpg"
       heroAlt="Smiling woman reading a message on her phone"
     >

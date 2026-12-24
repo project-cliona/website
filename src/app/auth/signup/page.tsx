@@ -72,8 +72,8 @@ export default function Signup() {
     <AuthLayout
       title="Create your account"
       panelTitle="Start engaging customers."
-      panelSubtitle="Send campaigns, automate replies, and grow with every conversation — across WhatsApp, RCS, and SMS."
-      panelTagline="AI-First WhatsApp & RCS Engagement Platform"
+      panelSubtitle="Send campaigns, automate replies, and grow with every conversation — all on WhatsApp."
+      panelTagline="AI-First WhatsApp Engagement Platform"
       heroImage="/auth/signup-model-hd.jpg"
       heroAlt="Smiling woman reading a message on her phone"
     >
