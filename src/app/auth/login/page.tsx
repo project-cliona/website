@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useForm, Controller } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useState } from 'react'
+import { Mail } from 'lucide-react'
 import { loginSchema, LoginForm } from '@/lib/schema/common.schema'
 import { Input } from '@/components/ui/Input'
 import { PasswordInput } from '@/components/ui/PasswordInput'
@@ -109,6 +110,12 @@ export default function Login() {
           </svg>
           <span>Continue with Google</span>
         </Button>
+        <Button variant="outline" size="lg" className="w-full justify-center gap-3" asChild>
+          <Link href="/auth/verify">
+            <Mail className="h-5 w-5 text-muted-foreground" />
+            <span>Continue with email code</span>
+          </Link>
+        </Button>
       </div>
 
       {/* OR divider */}
@@ -161,16 +168,6 @@ export default function Login() {
           {loading ? 'Signing in...' : 'Login'}
         </Button>
       </form>
-
-      {/* Magic link / passwordless */}
-      <div className="mt-4 text-center">
-        <Link
-          href="/auth/verify"
-          className="text-sm text-muted-foreground hover:text-foreground hover:underline"
-        >
-          Email me a sign-in link
-        </Link>
-      </div>
     </AuthLayout>
   )
 }
