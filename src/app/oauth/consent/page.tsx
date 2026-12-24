@@ -9,6 +9,7 @@ import {
   Clock,
   Eye,
   Lock,
+  Search,
   MessageCircle,
   PencilLine,
   Send,
@@ -18,9 +19,11 @@ import {
 } from 'lucide-react'
 import { AuthLayout } from '@/components/auth/AuthLayout'
 import { Button } from '@/components/ui/Button'
+import { Input } from '@/components/ui/Input'
+import { Modal, ModalBody, ModalHeader } from '@/components/ui/Modal'
 import { useUser } from '@/providers/userProvider'
 import { useConnectWaba } from '@/hooks/useConnectWaba'
-import { decideConsent, fetchConsentRequest, type McpScope } from '@/lib/api/integrations'
+import { decideConsent, fetchConsentRequest, type ConsentAccount, type McpScope } from '@/lib/api/integrations'
 import { rememberReturnTo } from '@/lib/returnTo'
 import { notify } from '@/lib/toast'
 import { cn } from '@/lib/utils'
@@ -93,6 +96,35 @@ function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: 
   )
 }
 
+/** Number, tags and business name for one WhatsApp account. */
+function NumberDetails({ account, isDefault }: { account: ConsentAccount; isDefault: boolean }) {
+  return (
+    <>
+      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-emerald-50 text-emerald-600">
+        <MessageCircle className="h-4 w-4" />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="flex flex-wrap items-center gap-1.5">
+          <span className="text-sm font-medium text-foreground">{account.phoneNumber ?? account.wabaId}</span>
+          {isDefault && (
+            <span className="rounded-full bg-primary-50 px-2 py-0.5 text-[11px] font-medium text-primary-700">
+              Default
+            </span>
+          )}
+          {!account.sendable && (
+            <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-700">
+              Can&apos;t send right now
+            </span>
+          )}
+        </span>
+        <span className="block truncate text-xs text-muted-foreground">
+          {account.businessName ?? 'WhatsApp Business number'}
+        </span>
+      </span>
+    </>
+  )
+}
+
 function ConsentForm() {
   const router = useRouter()
   const pathname = usePathname()
@@ -103,6 +135,8 @@ function ConsentForm() {
   const [granted, setGranted] = useState<Set<McpScope> | null>(null)
   const [wabaId, setWabaId] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState<'allow' | 'deny' | null>(null)
+  const [numberDialogOpen, setNumberDialogOpen] = useState(false)
+  const [numberQuery, setNumberQuery] = useState('')
 
   const here = `${pathname}?${searchParams.toString()}`
 
@@ -133,6 +167,15 @@ function ConsentForm() {
   const chosenAccount = data?.accounts.find((a) => a.wabaId === chosenWaba)
   const appName = data?.appName ?? 'This app'
   const sendOn = selected.has('whatsapp:send')
+  const showDefault = (id: string) => id === data?.defaultWabaId && (data?.accounts.length ?? 0) > 1
+  const filteredAccounts = useMemo(() => {
+    const q = numberQuery.trim().toLowerCase()
+    const all = data?.accounts ?? []
+    if (!q) return all
+    return all.filter(
+      (a) => a.phoneNumber?.toLowerCase().includes(q) || a.businessName?.toLowerCase().includes(q),
+    )
+  }, [data, numberQuery])
 
   const toggle = (scope: McpScope, on: boolean) => {
     const next = new Set(selected)
@@ -320,63 +363,24 @@ function ConsentForm() {
             {connectError && <p className="mt-2 text-xs text-destructive">{connectError}</p>}
           </div>
         ) : (
-          <div className="mt-3 space-y-2" role="radiogroup" aria-labelledby="number-heading">
-            {data.accounts.map((account) => {
-              const active = account.wabaId === chosenWaba
-              return (
-                <button
-                  key={account.wabaId}
-                  type="button"
-                  role="radio"
-                  aria-checked={active}
-                  onClick={() => setWabaId(account.wabaId)}
-                  className={cn(
-                    'flex w-full items-center gap-3 rounded-xl border px-4 py-3 text-left transition-all',
-                    active
-                      ? 'border-primary-400 bg-primary-50/50 ring-2 ring-primary-100'
-                      : 'border-border hover:border-primary-200 hover:bg-muted/40',
-                  )}
-                >
-                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-emerald-50 text-emerald-600">
-                    <MessageCircle className="h-4 w-4" />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="flex flex-wrap items-center gap-1.5">
-                      <span className="text-sm font-medium text-foreground">
-                        {account.phoneNumber ?? account.wabaId}
-                      </span>
-                      {account.wabaId === data.defaultWabaId && data.accounts.length > 1 && (
-                        <span className="rounded-full bg-primary-50 px-2 py-0.5 text-[11px] font-medium text-primary-700">
-                          Default
-                        </span>
-                      )}
-                      {!account.sendable && (
-                        <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-700">
-                          Can&apos;t send right now
-                        </span>
-                      )}
-                    </span>
-                    <span className="block truncate text-xs text-muted-foreground">
-                      {account.businessName ?? 'WhatsApp Business number'}
-                    </span>
-                  </span>
-                  <span
-                    className={cn(
-                      'grid h-5 w-5 shrink-0 place-items-center rounded-full border transition-colors',
-                      active ? 'border-primary-600 bg-primary-600 text-white' : 'border-input',
-                    )}
-                  >
-                    {active && <Check className="h-3 w-3" strokeWidth={3} />}
-                  </span>
-                </button>
-              )
-            })}
+          <>
+            {chosenAccount && (
+              <div className="mt-3 flex items-center gap-3 rounded-xl border border-border px-4 py-3">
+                <NumberDetails account={chosenAccount} isDefault={showDefault(chosenAccount.wabaId)} />
+                {data.accounts.length > 1 && (
+                  <Button type="button" variant="outline" size="sm" onClick={() => setNumberDialogOpen(true)}>
+                    Change
+                  </Button>
+                )}
+              </div>
+            )}
             {data.accounts.length > 1 && (
-              <p className="pt-1 text-xs text-muted-foreground">
-                {appName} works with one number. To use another, connect again and pick it.
+              <p className="mt-2 text-xs text-muted-foreground">
+                {appName} works with one number. You have {data.accounts.length}; pick another with{' '}
+                <span className="font-medium text-foreground">Change</span>.
               </p>
             )}
-          </div>
+          </>
         )}
       </section>
 
@@ -428,6 +432,61 @@ function ConsentForm() {
           <span className="font-medium text-foreground">Integrations</span>.
         </span>
       </p>
+
+      <Modal isOpen={numberDialogOpen} onClose={() => setNumberDialogOpen(false)} size="md">
+        <ModalHeader
+          title="Choose a WhatsApp number"
+          description={`${appName} will only read from and send with the number you pick.`}
+        />
+        <ModalBody className="space-y-3">
+          {data.accounts.length > 5 && (
+            <Input
+              leadingIcon={Search}
+              placeholder="Search by number or business name"
+              value={numberQuery}
+              onChange={(e) => setNumberQuery(e.target.value)}
+              autoFocus
+            />
+          )}
+          <div className="max-h-[50vh] space-y-2 overflow-y-auto pr-1" role="radiogroup" aria-label="WhatsApp number">
+            {filteredAccounts.map((account) => {
+              const active = account.wabaId === chosenWaba
+              return (
+                <button
+                  key={account.wabaId}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  onClick={() => {
+                    setWabaId(account.wabaId)
+                    setNumberDialogOpen(false)
+                    setNumberQuery('')
+                  }}
+                  className={cn(
+                    'flex w-full items-center gap-3 rounded-xl border px-4 py-3 text-left transition-all',
+                    active
+                      ? 'border-primary-400 bg-primary-50/50 ring-2 ring-primary-100'
+                      : 'border-border hover:border-primary-200 hover:bg-muted/40',
+                  )}
+                >
+                  <NumberDetails account={account} isDefault={showDefault(account.wabaId)} />
+                  <span
+                    className={cn(
+                      'grid h-5 w-5 shrink-0 place-items-center rounded-full border transition-colors',
+                      active ? 'border-primary-600 bg-primary-600 text-white' : 'border-input',
+                    )}
+                  >
+                    {active && <Check className="h-3 w-3" strokeWidth={3} />}
+                  </span>
+                </button>
+              )
+            })}
+            {filteredAccounts.length === 0 && (
+              <p className="py-6 text-center text-sm text-muted-foreground">No number matches &ldquo;{numberQuery}&rdquo;.</p>
+            )}
+          </div>
+        </ModalBody>
+      </Modal>
     </>,
     `${appName} wants to connect`,
   )
