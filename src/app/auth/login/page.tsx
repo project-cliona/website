@@ -8,7 +8,6 @@ import { loginSchema, LoginForm } from '@/lib/schema/common.schema'
 import { Input } from '@/components/ui/Input'
 import { PasswordInput } from '@/components/ui/PasswordInput'
 import { Label } from '@/components/ui/Label'
-import { Checkbox } from '@/components/ui/checkbox'
 import { Button } from '@/components/ui/Button'
 import { AuthLayout } from '@/components/auth/AuthLayout'
 import { apiClient } from '@/lib/axios'
@@ -27,8 +26,7 @@ export default function Login() {
     resolver: zodResolver(loginSchema),
     defaultValues: {
       email: '',
-      password: '',
-      rememberMe: false
+      password: ''
     }
   })
 
@@ -150,21 +148,7 @@ export default function Login() {
           )}
         </div>
 
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Controller
-              name="rememberMe"
-              control={control}
-              render={({ field }) => (
-                <Checkbox
-                  checked={field.value}
-                  onCheckedChange={(checked) => field.onChange(checked === true)}
-                />
-              )}
-            />
-            <Label className="text-sm font-normal">Remember me</Label>
-          </div>
-
+        <div className="flex justify-end">
           <Link
             href="/auth/forget-password"
             className="text-sm text-primary font-medium hover:underline"
