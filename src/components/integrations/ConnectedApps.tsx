@@ -77,17 +77,21 @@ function ConnectionActivity({ id }: { id: number }) {
   );
 }
 
-/** Apps the user has connected to Squalto, with activity and Disconnect. */
-export function ConnectedApps() {
+/**
+ * Connections to Squalto, with activity and Disconnect. Pass `appKey` to show
+ * one app's connections only (its detail page).
+ */
+export function ConnectedApps({ appKey, emptyHint }: { appKey?: string; emptyHint?: string } = {}) {
   const qc = useQueryClient();
   const { accounts } = useWaba();
   const [openActivity, setOpenActivity] = useState<number | null>(null);
   const [pendingDisconnect, setPendingDisconnect] = useState<IntegrationConnection | null>(null);
 
-  const { data: connections, isLoading } = useQuery({
+  const { data: allConnections, isLoading } = useQuery({
     queryKey: QUERY_KEY,
     queryFn: fetchIntegrationConnections,
   });
+  const connections = appKey ? allConnections?.filter((c) => c.appKey === appKey) : allConnections;
 
   const disconnect = useMutation({
     mutationFn: (id: number) => disconnectIntegration(id),
@@ -120,7 +124,7 @@ export function ConnectedApps() {
           <div className="flex flex-col items-center rounded-lg border border-dashed border-border px-4 py-8 text-center">
             <Plug className="mb-2 h-7 w-7 text-muted-foreground" />
             <p className="text-sm font-medium text-foreground">Nothing connected yet</p>
-            <p className="text-xs text-muted-foreground">Follow the steps above to connect Claude.</p>
+            <p className="text-xs text-muted-foreground">{emptyHint ?? "Connect an app from Integrations to see it here."}</p>
           </div>
         ) : (
           <ul className="space-y-3">
