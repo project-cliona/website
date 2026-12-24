@@ -3,10 +3,21 @@
 import { Suspense, useEffect, useMemo, useState } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
-import { Eye, PencilLine, Send, Smartphone, TriangleAlert } from 'lucide-react'
+import {
+  ArrowLeftRight,
+  Check,
+  Clock,
+  Eye,
+  Lock,
+  MessageCircle,
+  PencilLine,
+  Send,
+  ShieldCheck,
+  Sparkles,
+  TriangleAlert,
+} from 'lucide-react'
 import { AuthLayout } from '@/components/auth/AuthLayout'
 import { Button } from '@/components/ui/Button'
-import { Checkbox } from '@/components/ui/checkbox'
 import { useUser } from '@/providers/userProvider'
 import { useConnectWaba } from '@/hooks/useConnectWaba'
 import { decideConsent, fetchConsentRequest, type McpScope } from '@/lib/api/integrations'
@@ -26,7 +37,7 @@ const SCOPES: {
     scope: 'whatsapp:read',
     icon: Eye,
     title: 'View your workspace',
-    detail: 'Templates, campaigns, contacts, conversations and delivery reports.',
+    detail: 'Templates, campaigns, contacts, chats and delivery reports',
     defaultOn: true,
     required: true,
   },
@@ -34,17 +45,53 @@ const SCOPES: {
     scope: 'whatsapp:write',
     icon: PencilLine,
     title: 'Edit contacts, lists and templates',
-    detail: 'Create and update them. New templates still go to Meta for review.',
+    detail: 'New templates still go to Meta for review',
     defaultOn: true,
   },
   {
     scope: 'whatsapp:send',
     icon: Send,
-    title: 'Send messages and launch campaigns',
-    detail: 'Uses your credits and messages real customers. You can turn this on later by reconnecting.',
+    title: 'Send messages and campaigns',
+    detail: 'Send templates and launch campaigns from chat',
     defaultOn: false,
   },
 ]
+
+/** Plain-language list for the summary line, e.g. "view, edit and send". */
+const VERBS: Record<McpScope, string> = {
+  'whatsapp:read': 'view',
+  'whatsapp:write': 'edit',
+  'whatsapp:send': 'send',
+}
+
+const joinWords = (words: string[]) =>
+  words.length <= 1 ? (words[0] ?? '') : `${words.slice(0, -1).join(', ')} and ${words.at(-1)}`
+
+const initials = (email: string) => email.slice(0, 2).toUpperCase()
+
+/** An accessible on/off switch (role="switch"). */
+function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      onClick={() => onChange(!checked)}
+      className={cn(
+        'relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
+        checked ? 'bg-primary-600' : 'bg-slate-300',
+      )}
+    >
+      <span
+        className={cn(
+          'inline-block h-5 w-5 rounded-full bg-white shadow transition-transform',
+          checked ? 'translate-x-[22px]' : 'translate-x-0.5',
+        )}
+      />
+    </button>
+  )
+}
 
 function ConsentForm() {
   const router = useRouter()
@@ -57,12 +104,14 @@ function ConsentForm() {
   const [wabaId, setWabaId] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState<'allow' | 'deny' | null>(null)
 
+  const here = `${pathname}?${searchParams.toString()}`
+
   // Signed out: log in (or sign up) first, then come straight back here.
   useEffect(() => {
     if (userAuthLoading || user) return
-    rememberReturnTo(`${pathname}?${searchParams.toString()}`)
+    rememberReturnTo(here)
     router.replace('/auth/login')
-  }, [user, userAuthLoading, pathname, searchParams, router])
+  }, [user, userAuthLoading, here, router])
 
   const { data, error, isLoading, refetch } = useQuery({
     queryKey: ['oauth-consent', requestId],
@@ -83,6 +132,7 @@ function ConsentForm() {
   const chosenWaba = wabaId ?? data?.defaultWabaId ?? null
   const chosenAccount = data?.accounts.find((a) => a.wabaId === chosenWaba)
   const appName = data?.appName ?? 'This app'
+  const sendOn = selected.has('whatsapp:send')
 
   const toggle = (scope: McpScope, on: boolean) => {
     const next = new Set(selected)
@@ -107,11 +157,11 @@ function ConsentForm() {
     }
   }
 
-  const layout = (children: React.ReactNode, title = `Connect ${appName} to Squalto`) => (
+  const layout = (children: React.ReactNode, title: string) => (
     <AuthLayout
       title={title}
-      panelTitle="Your workspace, right in your AI assistant."
-      panelSubtitle="Ask about campaigns, tidy up contacts and draft templates by chat. You decide what it can do."
+      panelTitle="Run WhatsApp from a chat."
+      panelSubtitle="Ask how a campaign did, tidy up contacts or draft a template, without opening the dashboard. You stay in control of what it can do."
       panelTagline="AI-First WhatsApp Engagement Platform"
       heroImage="/auth/onboarding-3-hd.jpg"
       heroAlt="Smiling woman on a phone call"
@@ -123,93 +173,139 @@ function ConsentForm() {
   if (!requestId) {
     return layout(
       <p className="mt-4 text-small text-muted-foreground">
-        This page is opened by an app you are connecting to Squalto. Start again from that app.
+        This page opens when you connect an app such as Claude to Squalto. Start again from that app.
       </p>,
       'Nothing to connect',
     )
   }
 
   if (userAuthLoading || !user || isLoading) {
-    return layout(<div className="mt-8 h-40 animate-pulse rounded-xl bg-muted" />, 'Connecting to Squalto')
+    return layout(
+      <div className="mt-8 space-y-3" aria-busy="true">
+        <div className="h-16 animate-pulse rounded-xl bg-muted" />
+        <div className="h-40 animate-pulse rounded-xl bg-muted" />
+        <div className="h-24 animate-pulse rounded-xl bg-muted" />
+      </div>,
+      'Getting things ready',
+    )
   }
 
   if (error || !data) {
     return layout(
-      <p className="mt-4 text-small text-muted-foreground">
-        This connection request has expired or was already used. Go back to the app and click
-        Connect again.
-      </p>,
-      'Request expired',
+      <div className="mt-6 rounded-xl border border-border bg-muted/40 p-5">
+        <div className="flex items-start gap-3">
+          <Clock className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" />
+          <div>
+            <p className="text-sm font-medium text-foreground">This link has expired</p>
+            <p className="mt-1 text-small text-muted-foreground">
+              Connection links last 10 minutes and work once. Go back to the app and click{' '}
+              <span className="font-medium text-foreground">Connect</span> again.
+            </p>
+          </div>
+        </div>
+      </div>,
+      'Link expired',
     )
   }
 
+  const summary = joinWords(SCOPES.filter((s) => selected.has(s.scope)).map((s) => VERBS[s.scope]))
+
   return layout(
     <>
-      <p className="mt-2 text-small text-muted-foreground">
-        <span className="font-medium text-foreground">{appName}</span> wants to access your Squalto
-        account. You&apos;ll go back to{' '}
-        <span className="font-medium text-foreground">{data.redirectHost}</span> afterwards.
+      {/* Who is connecting to what */}
+      <div className="mt-5 flex items-center gap-3" aria-hidden="true">
+        <span className="grid h-11 w-11 place-items-center rounded-xl bg-[#d97757]/10 text-[#c2410c] ring-1 ring-[#d97757]/20">
+          <Sparkles className="h-5 w-5" />
+        </span>
+        <ArrowLeftRight className="h-4 w-4 text-muted-foreground" />
+        {/* eslint-disable-next-line @next/next/no-img-element -- tiny static SVG */}
+        <img src="/logo-mark.svg" alt="" className="h-11 w-11 rounded-xl ring-1 ring-primary-700/20" />
+      </div>
+      <p className="mt-3 text-small text-muted-foreground">
+        Choose what <span className="font-medium text-foreground">{appName}</span> can do and which
+        number it uses. You&apos;ll head back to{' '}
+        <span className="font-medium text-foreground">{data.redirectHost}</span> when you&apos;re done.
       </p>
-      <p className="mt-1 text-xs text-muted-foreground">
-        Signed in as {user.email}.{' '}
+
+      {/* Account */}
+      <div className="mt-5 flex items-center justify-between gap-3 rounded-xl border border-border px-3 py-2.5">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-primary-50 text-xs font-semibold text-primary-700">
+            {initials(user.email)}
+          </span>
+          <span className="min-w-0">
+            <span className="block text-xs text-muted-foreground">Signed in as</span>
+            <span className="block truncate text-sm font-medium text-foreground">{user.email}</span>
+          </span>
+        </div>
         <button
           type="button"
           onClick={() => {
-            rememberReturnTo(`${pathname}?${searchParams.toString()}`)
+            rememberReturnTo(here)
             void logout()
           }}
-          className="font-medium text-primary hover:underline"
+          className="shrink-0 text-sm font-medium text-primary hover:underline"
         >
-          Not you?
+          Switch account
         </button>
-      </p>
+      </div>
 
       {/* Permissions */}
-      <fieldset className="mt-6 space-y-2">
-        <legend className="mb-2 text-sm font-semibold text-foreground">{appName} will be able to</legend>
-        {offered.map(({ scope, icon: Icon, title, detail, required }) => {
-          const on = selected.has(scope)
-          const isSend = scope === 'whatsapp:send'
-          return (
-            <label
-              key={scope}
-              htmlFor={`scope-${scope}`}
-              className={cn(
-                'flex cursor-pointer items-start gap-3 rounded-lg border p-3 transition-colors',
-                on ? 'border-primary-200 bg-primary-50/60' : 'border-border',
-                required && 'cursor-default',
-              )}
-            >
-              <Checkbox
-                id={`scope-${scope}`}
-                checked={on}
-                disabled={required}
-                onCheckedChange={(checked) => toggle(scope, checked === true)}
-                className="mt-0.5"
-              />
-              <span className="min-w-0">
-                <span className="flex items-center gap-1.5 text-sm font-medium text-foreground">
-                  <Icon className="h-3.5 w-3.5 text-primary-600" />
-                  {title}
+      <section className="mt-7" aria-labelledby="perm-heading">
+        <h2 id="perm-heading" className="text-sm font-semibold text-foreground">
+          What can {appName} do?
+        </h2>
+        <ul className="mt-3 divide-y divide-border overflow-hidden rounded-xl border border-border">
+          {offered.map(({ scope, icon: Icon, title, detail, required }) => {
+            const on = selected.has(scope)
+            return (
+              <li key={scope} className="flex items-center gap-3 px-4 py-3.5">
+                <span
+                  className={cn(
+                    'grid h-9 w-9 shrink-0 place-items-center rounded-lg transition-colors',
+                    on ? 'bg-primary-50 text-primary-600' : 'bg-muted text-muted-foreground',
+                  )}
+                >
+                  <Icon className="h-4 w-4" />
                 </span>
-                <span className={cn('block text-xs', isSend ? 'text-amber-700' : 'text-muted-foreground')}>
-                  {detail}
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-medium text-foreground">{title}</span>
+                  <span className="block text-xs text-muted-foreground">{detail}</span>
                 </span>
-              </span>
-            </label>
-          )
-        })}
-      </fieldset>
+                {required ? (
+                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground">
+                    <Lock className="h-3 w-3" />
+                    Always on
+                  </span>
+                ) : (
+                  <Toggle checked={on} onChange={(v) => toggle(scope, v)} label={title} />
+                )}
+              </li>
+            )
+          })}
+        </ul>
+        {sendOn && (
+          <div className="mt-3 flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3">
+            <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+            <p className="text-xs leading-relaxed text-amber-900">
+              Sending uses your credits and reaches real customers. Before any campaign, {appName} has to
+              confirm the exact number of recipients, and you can stop a campaign from your dashboard.
+            </p>
+          </div>
+        )}
+      </section>
 
       {/* WhatsApp number */}
-      <div className="mt-6">
-        <p className="mb-2 text-sm font-semibold text-foreground">WhatsApp number</p>
+      <section className="mt-7" aria-labelledby="number-heading">
+        <h2 id="number-heading" className="text-sm font-semibold text-foreground">
+          Which WhatsApp number should {appName} use?
+        </h2>
         {data.accounts.length === 0 ? (
-          <div className="rounded-lg border border-dashed border-border p-4">
-            <p className="text-sm text-foreground">You haven&apos;t connected a WhatsApp number yet.</p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Connect one now, or later: contacts and lists work in the meantime, and {appName} picks
-              up your first number automatically.
+          <div className="mt-3 rounded-xl border border-dashed border-border p-4">
+            <p className="text-sm font-medium text-foreground">No WhatsApp number connected yet</p>
+            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+              Connect one now, or skip this. Contacts and lists work in the meantime, and {appName} will
+              use your first number automatically.
             </p>
             <Button
               type="button"
@@ -219,13 +315,12 @@ function ConsentForm() {
               loading={isConnecting}
               onClick={() => void connect()}
             >
-              <Smartphone className="h-4 w-4" />
               Connect WhatsApp
             </Button>
             {connectError && <p className="mt-2 text-xs text-destructive">{connectError}</p>}
           </div>
         ) : (
-          <div className="space-y-2" role="radiogroup" aria-label="WhatsApp number">
+          <div className="mt-3 space-y-2" role="radiogroup" aria-labelledby="number-heading">
             {data.accounts.map((account) => {
               const active = account.wabaId === chosenWaba
               return (
@@ -236,45 +331,75 @@ function ConsentForm() {
                   aria-checked={active}
                   onClick={() => setWabaId(account.wabaId)}
                   className={cn(
-                    'flex w-full items-center gap-3 rounded-lg border p-3 text-left transition-colors',
-                    active ? 'border-primary-300 bg-primary-50/60 ring-1 ring-primary-200' : 'border-border hover:bg-muted/50',
+                    'flex w-full items-center gap-3 rounded-xl border px-4 py-3 text-left transition-all',
+                    active
+                      ? 'border-primary-400 bg-primary-50/50 ring-2 ring-primary-100'
+                      : 'border-border hover:border-primary-200 hover:bg-muted/40',
                   )}
                 >
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-emerald-50 text-emerald-600">
+                    <MessageCircle className="h-4 w-4" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-sm font-medium text-foreground">
+                        {account.phoneNumber ?? account.wabaId}
+                      </span>
+                      {account.wabaId === data.defaultWabaId && data.accounts.length > 1 && (
+                        <span className="rounded-full bg-primary-50 px-2 py-0.5 text-[11px] font-medium text-primary-700">
+                          Default
+                        </span>
+                      )}
+                      {!account.sendable && (
+                        <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-700">
+                          Can&apos;t send right now
+                        </span>
+                      )}
+                    </span>
+                    <span className="block truncate text-xs text-muted-foreground">
+                      {account.businessName ?? 'WhatsApp Business number'}
+                    </span>
+                  </span>
                   <span
                     className={cn(
-                      'grid h-4 w-4 shrink-0 place-items-center rounded-full border',
-                      active ? 'border-primary' : 'border-input',
+                      'grid h-5 w-5 shrink-0 place-items-center rounded-full border transition-colors',
+                      active ? 'border-primary-600 bg-primary-600 text-white' : 'border-input',
                     )}
                   >
-                    {active && <span className="h-2 w-2 rounded-full bg-primary" />}
-                  </span>
-                  <span className="min-w-0">
-                    <span className="block text-sm font-medium text-foreground">
-                      {account.phoneNumber ?? account.wabaId}
-                    </span>
-                    {account.businessName && (
-                      <span className="block text-xs text-muted-foreground">{account.businessName}</span>
-                    )}
+                    {active && <Check className="h-3 w-3" strokeWidth={3} />}
                   </span>
                 </button>
               )
             })}
             {data.accounts.length > 1 && (
-              <p className="text-xs text-muted-foreground">
-                {appName} only works with the number you pick. Connect again to use another one.
+              <p className="pt-1 text-xs text-muted-foreground">
+                {appName} works with one number. To use another, connect again and pick it.
               </p>
             )}
           </div>
         )}
-        {selected.has('whatsapp:send') && chosenAccount && !chosenAccount.sendable && (
-          <p className="mt-2 flex items-start gap-1.5 text-xs text-amber-700">
-            <TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-            This number can&apos;t send right now. Fix it in the Squalto dashboard before sending from {appName}.
-          </p>
+      </section>
+
+      {/* Summary + actions */}
+      <div className="mt-7 rounded-xl bg-muted/50 px-4 py-3 text-sm text-foreground">
+        <span className="font-medium">{appName}</span> can {summary}
+        {chosenAccount ? (
+          <>
+            {' '}
+            using{' '}
+            <span className="whitespace-nowrap font-medium">{chosenAccount.phoneNumber ?? chosenAccount.wabaId}</span>.
+          </>
+        ) : (
+          '.'
+        )}
+        {sendOn && chosenAccount && !chosenAccount.sendable && (
+          <span className="mt-1 block text-xs text-amber-700">
+            This number can&apos;t send right now. Fix it in your dashboard first.
+          </span>
         )}
       </div>
 
-      <div className="mt-8 grid grid-cols-2 gap-3">
+      <div className="mt-4 grid grid-cols-2 gap-3">
         <Button
           type="button"
           variant="outline"
@@ -295,10 +420,16 @@ function ConsentForm() {
           Allow access
         </Button>
       </div>
-      <p className="mt-4 text-center text-xs text-muted-foreground">
-        You can disconnect {appName} any time from Integrations in your dashboard.
+
+      <p className="mt-5 flex items-start justify-center gap-1.5 text-center text-xs text-muted-foreground">
+        <ShieldCheck className="mt-px h-3.5 w-3.5 shrink-0 text-emerald-600" />
+        <span>
+          {appName} never sees your Squalto password. Disconnect any time from{' '}
+          <span className="font-medium text-foreground">Integrations</span>.
+        </span>
       </p>
     </>,
+    `${appName} wants to connect`,
   )
 }
 
