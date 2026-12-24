@@ -7,6 +7,7 @@ import { getCurrentUser, getUserProfile, logoutUser } from "@/lib/api/auth";
 import { useRouter, usePathname } from "next/navigation";
 import { supabase } from "@/lib/supabase/client";
 import { ROLE_ADMIN, ROLE_RESELLER, ROLE_CLIENT, type Role } from "@/lib/rbac";
+import { takeReturnTo } from "@/lib/returnTo";
 
 interface UserContextType {
     user: User | null;
@@ -100,8 +101,14 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
         // Only bounce users who are sitting outside the app shell. This used
         // to redirect unconditionally, which made every /app/* route other
         // than /app itself impossible to stay on.
-        if (profile?.profileStatus === "active" && !pathname?.startsWith("/app")) {
-            router.replace("/app");
+        // /oauth/* (an app's "Connect" consent) needs a signed-in user but lives
+        // outside the shell, so it is left alone too.
+        if (
+            profile?.profileStatus === "active" &&
+            !pathname?.startsWith("/app") &&
+            !pathname?.startsWith("/oauth/")
+        ) {
+            router.replace(takeReturnTo() ?? "/app");
         }
     }, [user, profile, userAuthLoading, router, pathname]);
 
