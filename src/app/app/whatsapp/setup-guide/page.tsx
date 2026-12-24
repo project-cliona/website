@@ -82,7 +82,7 @@ const STEPS: Step[] = [
     where: "In Squalto",
     body: (
       <p>
-        After you sign in, the dashboard shows a <b>Connect your WhatsApp Business Account</b> banner
+        After you sign in, the dashboard shows a <b>Finish your setup</b> banner
         while no account is connected. Click <b>Connect WhatsApp</b>.
       </p>
     ),
@@ -94,8 +94,8 @@ const STEPS: Step[] = [
     ),
     screen: {
       where: "squalto",
-      heading: "Connect your WhatsApp Business Account",
-      text: "Connect an account to start sending campaigns, managing templates and tracking delivery reports.",
+      heading: "Finish your setup",
+      text: "Connect WhatsApp to start sending campaigns.",
       button: "Connect WhatsApp",
     },
   },
