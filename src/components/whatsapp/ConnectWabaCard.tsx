@@ -65,7 +65,7 @@ export function ConnectWabaCard({
         <span className="mr-1 text-small text-muted-foreground">Need help getting set up?</span>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="outline" size="sm">
+            <Button variant="ghost" size="sm">
               <BookOpen className="h-4 w-4" />
               Setup guide
               <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
