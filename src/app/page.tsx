@@ -1,5 +1,7 @@
 import Image from "next/image";
+import Link from "next/link";
 import {
+  ArrowDown,
   ArrowRight,
   BarChart2,
   Bot,
@@ -9,7 +11,6 @@ import {
   Inbox,
   Link2,
   MessageSquare,
-  Play,
   ShieldCheck,
   Zap,
   type LucideIcon,
@@ -17,11 +18,9 @@ import {
 import { MarketingNav } from "@/components/marketing/MarketingNav";
 import { MarketingFooter } from "@/components/marketing/MarketingFooter";
 import { Reveal } from "@/components/marketing/Reveal";
-import { FilmPlayer } from "@/components/marketing/film/FilmPlayer";
-import { WatchFilmButton } from "@/components/marketing/film/WatchFilmButton";
+import { ProductFilm } from "@/components/marketing/ProductFilm";
 import { AppLogo } from "@/components/integrations/AppLogo";
 import { CATALOG, findApp } from "@/lib/integrations/catalog";
-import { FILM, chapterStart, formatTime } from "@/lib/film";
 import { cn } from "@/lib/utils";
 
 // ─── Shared styles ────────────────────────────────────────────────────────────
@@ -109,19 +108,16 @@ function Hero() {
             Get started free
             <ArrowRight className="h-4 w-4" />
           </a>
-          <WatchFilmButton sound className={secondaryButton}>
-            <span className="grid h-5 w-5 place-items-center rounded-full bg-primary-600 text-white">
-              <Play className="h-2.5 w-2.5 translate-x-px fill-current" />
-            </span>
-            Watch the film
-            <span className="font-normal tabular-nums text-slate-500">{formatTime(FILM.duration)}</span>
-          </WatchFilmButton>
+          <a href="#about" className={secondaryButton}>
+            See how it works
+            <ArrowDown className="h-4 w-4" />
+          </a>
         </div>
         <p className="mt-4 text-xs text-slate-500">No credit card required.</p>
       </div>
 
       <div className="mx-auto mt-12 max-w-6xl px-4 sm:px-6 md:mt-16">
-        <FilmPlayer />
+        <ProductFilm />
       </div>
 
       <dl className="mx-auto grid max-w-3xl grid-cols-3 divide-x divide-slate-200 px-4 py-14 md:py-20">
@@ -139,28 +135,24 @@ function Hero() {
 // ─── How it works: stills from the film ───────────────────────────────────────
 const steps = [
   {
-    chapter: "contacts",
     image: "/landing/step-contacts.webp",
     alt: "Contact segments in Squalto: all subscribers, active customers, VIP members and inactive users",
     title: "Bring in your contacts",
     desc: "Import a CSV, then group people into segments so the right people get the right message.",
   },
   {
-    chapter: "campaigns",
     image: "/landing/step-campaign.webp",
     alt: "Writing a WhatsApp campaign with a live phone preview",
     title: "Send a campaign in minutes",
     desc: "Name it, pick an approved template and fill in your message. The live preview shows exactly what customers will see.",
   },
   {
-    chapter: "inbox",
     image: "/landing/step-inbox.webp",
     alt: "The Squalto inbox with a customer conversation open",
     title: "Reply from one inbox",
     desc: "Every WhatsApp chat lands in one place, so your team can answer as soon as a customer writes back.",
   },
   {
-    chapter: "automations",
     image: "/landing/step-automations.webp",
     alt: "Automations in Squalto, with the cart recovery flow highlighted",
     title: "Put follow-ups on autopilot",
@@ -174,48 +166,32 @@ function HowItWorks() {
       <SectionHeading
         eyebrow="How it works"
         title="From contact list to conversation"
-        subtitle="The flow from the film, step by step: import, send, reply and automate."
+        subtitle="Import, send, reply and automate, all from one dashboard."
       />
       <div className="mx-auto mt-12 grid max-w-6xl gap-5 md:mt-16 md:grid-cols-2">
-        {steps.map((s, i) => {
-          const start = chapterStart(s.chapter);
-          return (
-            <Reveal
-              key={s.chapter}
-              as="article"
-              delay={(i % 2) * 0.08}
-              className="group flex flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-e1 transition-shadow duration-300 hover:shadow-e3"
-            >
-              <div className="relative aspect-video overflow-hidden border-b border-slate-100 bg-slate-100">
-                <Image
-                  src={s.image}
-                  alt={s.alt}
-                  fill
-                  sizes="(min-width: 1152px) 566px, (min-width: 768px) 50vw, 100vw"
-                  className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
-                />
-              </div>
-              <div className="flex flex-1 flex-col p-6 md:p-8">
-                <span className="text-xs font-semibold uppercase tracking-[0.18em] text-primary-600">Step {i + 1}</span>
-                <h3 className="mt-2 text-xl font-semibold tracking-tight text-slate-950 md:text-2xl">{s.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-slate-600 md:text-base">{s.desc}</p>
-                <WatchFilmButton
-                  time={start}
-                  className={cn(
-                    "mt-6 inline-flex w-fit items-center gap-2 rounded-full text-sm font-semibold text-primary-600 hover:text-primary-800",
-                    focusRing,
-                  )}
-                >
-                  <span className="grid h-6 w-6 place-items-center rounded-full bg-primary-50 ring-1 ring-primary-100">
-                    <Play className="h-3 w-3 translate-x-px fill-current" />
-                  </span>
-                  Watch this step
-                  <span className="font-normal tabular-nums text-slate-400">{formatTime(start)}</span>
-                </WatchFilmButton>
-              </div>
-            </Reveal>
-          );
-        })}
+        {steps.map((s, i) => (
+          <Reveal
+            key={s.title}
+            as="article"
+            delay={(i % 2) * 0.08}
+            className="group flex flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-e1 transition-shadow duration-300 hover:shadow-e3"
+          >
+            <div className="relative aspect-video overflow-hidden border-b border-slate-100 bg-slate-100">
+              <Image
+                src={s.image}
+                alt={s.alt}
+                fill
+                sizes="(min-width: 1152px) 566px, (min-width: 768px) 50vw, 100vw"
+                className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+              />
+            </div>
+            <div className="flex flex-1 flex-col p-6 md:p-8">
+              <span className="text-xs font-semibold uppercase tracking-[0.18em] text-primary-600">Step {i + 1}</span>
+              <h3 className="mt-2 text-xl font-semibold tracking-tight text-slate-950 md:text-2xl">{s.title}</h3>
+              <p className="mt-2 text-sm leading-relaxed text-slate-600 md:text-base">{s.desc}</p>
+            </div>
+          </Reveal>
+        ))}
       </div>
     </section>
   );
@@ -551,13 +527,12 @@ function FinalCta() {
               Get started free
               <ArrowRight className="h-4 w-4" />
             </a>
-            <WatchFilmButton
-              sound
+            <Link
+              href="/pricing"
               className={cn(button, focusRing, "border border-white/20 text-white hover:bg-white/10 focus-visible:outline-white")}
             >
-              <Play className="h-3.5 w-3.5 fill-current" />
-              Watch the film
-            </WatchFilmButton>
+              View pricing
+            </Link>
           </div>
         </Reveal>
       </div>
