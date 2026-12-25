@@ -32,9 +32,11 @@ export function MarketingFooter() {
         <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-10 mb-12">
           {/* Brand */}
           <div className="lg:col-span-1">
-            <div className="flex items-center gap-2 mb-3">
-              <Image src="/logo-wordmark.svg" alt="Squalto" width={120} height={28} />
-            </div>
+            {/* The wordmark SVG has dark text, so spell the name out in white here. */}
+            <Link href="/" className="mb-3 inline-flex items-center gap-2.5">
+              <Image src="/logo-mark.svg" alt="" width={28} height={28} />
+              <span className="text-lg font-semibold tracking-tight text-white">Squalto</span>
+            </Link>
             <p className="text-sm text-gray-400 leading-relaxed max-w-[180px]">
               AI-powered WhatsApp &amp; RCS messaging for modern businesses.
             </p>
