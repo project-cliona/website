@@ -5,17 +5,12 @@ import Link from "next/link";
 import { AnimatePresence, MotionConfig, motion, useInView } from "framer-motion";
 import {
   BadgeCheck,
-  BarChart3,
-  CheckCheck,
   CheckCircle2,
   ChevronRight,
   Code2,
   FileText,
   Gauge,
-  Inbox,
-  Megaphone,
   Sparkles,
-  Users,
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -126,44 +121,6 @@ function RichVisual() {
   );
 }
 
-function InboxVisual() {
-  const [ref, inView] = useOnce<HTMLDivElement>();
-  const bubbles = [
-    { out: false, text: "Hi! Is the blue one still in stock?" },
-    { out: true, text: "Yes! Want me to keep one aside for you?" },
-    { out: false, text: "Please do, I'll pick it up today 🙌" },
-  ];
-  return (
-    <div ref={ref} aria-hidden className="w-full shrink-0 rounded-xl border border-white/10 bg-[#0B141A] p-3 lg:w-[290px]">
-      <div className="mb-2.5 flex items-center gap-2 border-b border-white/10 pb-2.5">
-        <span className="grid h-7 w-7 place-items-center rounded-full bg-white/10 text-[11px] font-semibold text-white">M</span>
-        <span className="text-xs font-medium text-white">Meera</span>
-        <span className="ml-auto flex items-center gap-1 text-[10px] text-slate-400">
-          <span className="h-1.5 w-1.5 rounded-full bg-channel-whatsapp" />
-          Online
-        </span>
-      </div>
-      <div className="space-y-2">
-        {bubbles.map((b, i) => (
-          <motion.p
-            key={b.text}
-            initial={{ opacity: 0, y: 8, scale: 0.96 }}
-            animate={inView ? { opacity: 1, y: 0, scale: 1 } : {}}
-            transition={{ delay: 0.2 + i * 0.6, duration: 0.4, ease: EASE }}
-            className={cn(
-              "w-fit max-w-[85%] rounded-lg px-3 py-2 text-xs leading-snug text-[#E9EDEF]",
-              b.out ? "ml-auto rounded-tr-none bg-[#005C4B]" : "rounded-tl-none bg-[#202C33]",
-            )}
-          >
-            {b.text}
-            {b.out && <CheckCheck className="ml-1 inline h-3 w-3 text-[#53BDEB]" />}
-          </motion.p>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 function HealthVisual() {
   const [ref, inView] = useOnce<HTMLDivElement>();
   return (
@@ -206,7 +163,7 @@ const FEATURES: PlatformFeature[] = [
     title: "Official WhatsApp Business API",
     desc: "Connect your number through Meta's own Embedded Signup. We register it, wire up webhooks and get you sending, no developer needed.",
     href: "/features/whatsapp-onboarding",
-    span: "lg:col-span-2",
+    span: "md:col-span-2",
     visual: <SetupVisual />,
     wide: true,
   },
@@ -225,36 +182,9 @@ const FEATURES: PlatformFeature[] = [
     visual: <RichVisual />,
   },
   {
-    icon: Inbox,
-    title: "Shared team inbox",
-    desc: "Every WhatsApp chat lands in one place. Your whole team can reply in real time and see when customers have read each message.",
-    href: "/features/team-inbox",
-    span: "lg:col-span-2",
-    visual: <InboxVisual />,
-    wide: true,
-  },
-  {
-    icon: Megaphone,
-    title: "Bulk campaigns",
-    desc: "Send a template to thousands of customers at once, with automatic retries and live sent, delivered and read counts.",
-    href: "/features/bulk-campaigns",
-  },
-  {
-    icon: Users,
-    title: "Contacts & segments",
-    desc: "Import a CSV, tag people and group them into lists. Preview exactly who a campaign will reach before you send.",
-    href: "/features/contacts-audience",
-  },
-  {
-    icon: BarChart3,
-    title: "Analytics",
-    desc: "See delivery and read rates for every campaign and message, and spot where customers drop off.",
-    href: "/features/analytics",
-  },
-  {
     icon: Gauge,
-    title: "Number health",
-    desc: "Meta rates every number on the messages it sends. Keep an eye on your quality rating so your number stays in good standing.",
+    title: "Analytics & number health",
+    desc: "See delivery and read rates for every message, and keep an eye on the quality rating Meta gives your number.",
     href: "/features/analytics",
     visual: <HealthVisual />,
   },
@@ -264,7 +194,6 @@ const FEATURES: PlatformFeature[] = [
     desc: "Send WhatsApp messages from your own app with our typed Node.js SDK, or run your account by chatting with Claude.",
     href: "/docs/sdk",
     linkLabel: "Read the docs",
-    span: "lg:col-span-2",
   },
 ];
 
