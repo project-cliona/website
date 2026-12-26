@@ -1,0 +1,4 @@
+node_modules/
+out/
+# Large source footage is fetched by `npm run setup`, not committed.
+public/film.mp4

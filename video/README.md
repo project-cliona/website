@@ -1,0 +1,27 @@
+# Features video
+
+The narrated ~2-minute product tour on `/features`, built with [Remotion](https://www.remotion.dev).
+Output lives in `../public/video/` and is committed; everything here regenerates it.
+
+## Files
+- `voiceover.json`: the script (one entry per scene) and voice settings. **Edit this to change what's said.**
+- `public/vo/`: generated voiceover clips + `durations.json`. Scene lengths follow these.
+- `public/caps/`: screenshots of the app (squalto.com, demo account, owner name replaced, nothing submitted).
+- `public/film.mp4`: the landing-page product film (fetched by `npm run setup`, not committed).
+- `src/scenes/index.tsx`: every scene. Visual beats are timed as fractions of each scene's voiceover.
+
+## Workflow
+```bash
+cd website/video
+npm install
+npm run setup                 # fetch the product film
+npm run voiceover             # all scenes, or: npm run voiceover -- templates
+npm run studio                # preview and scrub in the browser
+npm run render                # master + 1080p/720p web files, poster and captions
+```
+`npm run voiceover` needs `ELEVENLABS_API_KEY` (env var or `~/.config/squalto/video.env`).
+Voice: Sarah (`eleven_multilingual_v2`, stability 0.3, style 0.45). The free ElevenLabs plan allows ~10k characters a month; the whole script is ~1.9k.
+
+## Notes
+- Figures on screen are sample data, not customer results.
+- No background music yet; add an `<Audio>` track in `src/Video.tsx` (keep it around −20 dB under the voice).

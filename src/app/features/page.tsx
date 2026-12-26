@@ -4,6 +4,7 @@ import { ChevronRight } from "lucide-react";
 import { MarketingNav } from "@/components/marketing/MarketingNav";
 import { MarketingFooter } from "@/components/marketing/MarketingFooter";
 import { FeaturesHero } from "@/components/marketing/FeaturesHero";
+import { FeaturesVideo } from "@/components/marketing/FeaturesVideo";
 import { C, FEATURES } from "@/lib/marketing";
 
 export const metadata: Metadata = {
@@ -18,6 +19,8 @@ export default function FeaturesPage() {
       <MarketingNav />
       <main>
         <FeaturesHero />
+
+        <FeaturesVideo />
 
         {/* Feature grid */}
         <section className="px-6 py-20" style={{ backgroundColor: C.darkBg }}>
