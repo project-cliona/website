@@ -29,13 +29,20 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Squalto",
     description: "AI-First WhatsApp & RCS Engagement Platform",
-    images: ["/og-image.png"],
+    images: [
+      {
+        url: "/og-image.jpg",
+        width: 1200,
+        height: 630,
+        alt: "Squalto. Smarter conversations. Stronger connections.",
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
     title: "Squalto",
     description: "AI-First WhatsApp & RCS Engagement Platform",
-    images: ["/og-image.png"],
+    images: ["/og-image.jpg"],
   },
 };
 
