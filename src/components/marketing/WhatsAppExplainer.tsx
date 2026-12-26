@@ -11,8 +11,6 @@ import {
   Megaphone,
   MessageCircle,
   ShieldCheck,
-  ThumbsUp,
-  TrendingUp,
   Truck,
   type LucideIcon,
 } from "lucide-react";
@@ -316,100 +314,12 @@ function ServiceWindow() {
   );
 }
 
-// ─── 3. Staying in good standing ──────────────────────────────────────────────
-const TIERS = ["250", "10K", "100K", "Unlimited"];
-
-function GoodStanding() {
-  const ref = useRef<HTMLDivElement>(null);
-  const inView = useInView(ref, { once: true, amount: 0.4 });
-  const cards: { icon: LucideIcon; title: string; body: string; visual?: React.ReactNode }[] = [
-    {
-      icon: ThumbsUp,
-      title: "Get opt-in first",
-      body: "Only message people who agreed to hear from you on WhatsApp, and make it easy to opt out. Unwanted messages get blocked and reported.",
-    },
-    {
-      icon: ShieldCheck,
-      title: "Protect your quality rating",
-      body: "Meta rates your number High, Medium or Low based on how customers react. Blocks and reports pull it down; useful, expected messages keep it up.",
-      visual: (
-        <div className="mt-5 flex gap-1.5" aria-hidden>
-          {[
-            { l: "Low", c: "bg-rose-100 text-rose-700" },
-            { l: "Medium", c: "bg-amber-100 text-amber-700" },
-            { l: "High", c: "bg-emerald-500 text-white" },
-          ].map((q, i) => (
-            <motion.span
-              key={q.l}
-              initial={{ opacity: 0, scale: 0.8 }}
-              animate={inView ? { opacity: 1, scale: 1 } : {}}
-              transition={{ delay: 0.3 + i * 0.2 }}
-              className={cn("rounded-full px-2.5 py-1 text-[11px] font-semibold", q.c)}
-            >
-              {q.l}
-            </motion.span>
-          ))}
-        </div>
-      ),
-    },
-    {
-      icon: TrendingUp,
-      title: "Grow your daily limit",
-      body: "New numbers can start conversations with 250 customers a day. Verify your business and keep quality high, and Meta raises the limit step by step.",
-      visual: (
-        <div className="mt-5 flex h-20 items-end gap-2" aria-hidden>
-          {TIERS.map((t, i) => (
-            <div key={t} className="flex flex-1 flex-col items-center gap-1">
-              <motion.span
-                className="w-full origin-bottom rounded-md bg-gradient-to-t from-primary-600 to-violet-400"
-                style={{ height: `${25 + i * 22}%` }}
-                initial={{ scaleY: 0 }}
-                animate={inView ? { scaleY: 1 } : {}}
-                transition={{ delay: 0.3 + i * 0.18, duration: 0.5, ease: EASE }}
-              />
-              <span className="text-[10px] font-semibold text-slate-600">{t}</span>
-            </div>
-          ))}
-        </div>
-      ),
-    },
-  ];
-
-  return (
-    <div ref={ref}>
-      <h3 className="text-2xl font-semibold tracking-tight text-slate-950 md:text-3xl">Keep your number in good standing</h3>
-      <p className="mt-2 max-w-2xl text-base leading-relaxed text-slate-600">
-        Meta watches how customers respond to your messages. Three habits keep your number healthy and your reach growing.
-      </p>
-      <div className="mt-8 grid gap-4 md:grid-cols-3">
-        {cards.map((c, i) => (
-          <motion.article
-            key={c.title}
-            initial={{ opacity: 0, y: 20 }}
-            animate={inView ? { opacity: 1, y: 0 } : {}}
-            transition={{ delay: i * 0.1, duration: 0.5, ease: EASE }}
-            className="flex flex-col rounded-2xl border border-slate-200 bg-white p-6 shadow-e1"
-          >
-            <span className="grid h-10 w-10 place-items-center rounded-xl bg-primary-50 text-primary-600">
-              <c.icon className="h-5 w-5" />
-            </span>
-            <h4 className="mt-4 text-base font-semibold text-slate-950">{c.title}</h4>
-            <p className="mt-1.5 text-sm leading-relaxed text-slate-600">{c.body}</p>
-            {c.visual && <div className="mt-auto">{c.visual}</div>}
-          </motion.article>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 export function WhatsAppExplainer() {
   return (
     <MotionConfig reducedMotion="user">
       <div className="mx-auto mt-12 flex max-w-6xl flex-col gap-20 md:mt-16 md:gap-24">
         <MessageTypes />
         <ServiceWindow />
-        <GoodStanding />
         <div className="flex flex-col items-center gap-3 text-center">
           <p className="text-base text-slate-600">Squalto handles templates, approvals and delivery tracking for you.</p>
           <Link
