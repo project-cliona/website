@@ -60,12 +60,12 @@ function PhotoWithChats() {
         className="relative aspect-[4/5] overflow-hidden rounded-[32px] border border-slate-200 bg-slate-100 shadow-[0_40px_100px_-30px_rgb(15_23_42/0.35)]"
       >
         <Image
-          src="/auth/signup-model-hd.jpg"
+          src="/auth/login-model-hd.jpg"
           alt="A woman smiling as she reads a WhatsApp message on her phone"
           fill
           priority
           sizes="(min-width: 1024px) 480px, 90vw"
-          className="object-cover object-[50%_35%]"
+          className="object-cover object-[50%_30%]"
         />
         <div aria-hidden className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-slate-900/25 to-transparent" />
       </motion.div>
@@ -93,7 +93,7 @@ function PhotoWithChats() {
       </Float>
 
       {/* Chat: customer asks, business replies */}
-      <Float className="-left-3 top-[58%] w-[210px] sm:-left-12 sm:top-[42%] sm:w-[230px]" delay={1.1} from={{ x: -24, y: 0 }} bob={5}>
+      <Float className="-right-3 top-[50%] w-[210px] sm:-right-12 sm:top-[46%] sm:w-[230px]" delay={1.1} from={{ x: 24, y: 0 }} bob={5}>
         <div className="space-y-1.5 rounded-2xl bg-[#0B141A] p-2.5 shadow-[0_20px_50px_-20px_rgb(15_23_42/0.6)]">
           <p className="w-fit max-w-[90%] rounded-lg rounded-tl-none bg-[#202C33] px-2.5 py-1.5 text-[11px] leading-snug text-[#E9EDEF]">
             Can I change my delivery slot?
@@ -111,7 +111,7 @@ function PhotoWithChats() {
       </Float>
 
       {/* Read receipt + button tap */}
-      <Float className="-right-2 bottom-4 sm:-right-8 sm:bottom-10" delay={1.6} bob={4}>
+      <Float className="-left-2 bottom-4 sm:-left-8 sm:bottom-10" delay={1.6} bob={4}>
         <div className="flex items-center gap-2 rounded-full border border-white/60 bg-white/90 py-1.5 pl-1.5 pr-3.5 shadow-[0_20px_50px_-20px_rgb(15_23_42/0.45)] backdrop-blur-md">
           <span className="grid h-7 w-7 place-items-center rounded-full bg-primary-50 text-primary-600">
             <CheckCheck className="h-4 w-4" />
