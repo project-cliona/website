@@ -5,6 +5,8 @@ import { MarketingNav } from "@/components/marketing/MarketingNav";
 import { MarketingFooter } from "@/components/marketing/MarketingFooter";
 import { FeaturesHero } from "@/components/marketing/FeaturesHero";
 import { FeaturesVideo } from "@/components/marketing/FeaturesVideo";
+import { FeaturesFaq } from "@/components/marketing/FeaturesFaq";
+import { FEATURES_FAQ } from "@/lib/featuresFaq";
 import { C, FEATURES } from "@/lib/marketing";
 
 export const metadata: Metadata = {
@@ -70,6 +72,23 @@ export default function FeaturesPage() {
             </div>
           </div>
         </section>
+
+        <FeaturesFaq />
+        <script
+          type="application/ld+json"
+          // FAQPage structured data so search engines can show these answers.
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              "@context": "https://schema.org",
+              "@type": "FAQPage",
+              mainEntity: FEATURES_FAQ.flatMap((g) => g.items).map((f) => ({
+                "@type": "Question",
+                name: f.q,
+                acceptedAnswer: { "@type": "Answer", text: f.a },
+              })),
+            }).replace(/</g, "\\u003c"),
+          }}
+        />
 
         {/* Final CTA */}
         <section className="px-6 py-24 text-center" style={{ backgroundColor: C.darkBg }}>
