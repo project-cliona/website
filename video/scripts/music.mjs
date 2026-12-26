@@ -3,7 +3,7 @@
 // warm pads, soft bass, a plucked arpeggio and a gentle beat, sized to the
 // video's length.
 //
-//   node scripts/music.mjs
+//   npm run video:music   (from website/)
 import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";

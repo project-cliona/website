@@ -4,7 +4,7 @@
 //   ../public/video/squalto-features-poster.jpg
 //   ../public/video/squalto-features.en.vtt
 //
-//   npm run render            (REMOTION_BROWSER=/path/to/chrome to reuse a local Chrome)
+//   npm run video:render      (from website/; REMOTION_BROWSER=/path/to/chrome to reuse a local Chrome)
 import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
@@ -20,7 +20,8 @@ const run = (cmd, args) => execFileSync(cmd, args, { cwd: root, stdio: "inherit"
 // SKIP_RENDER=1 reuses out/features-master.mp4 and only redoes the steps below.
 const browser = process.env.REMOTION_BROWSER ? ["--browser-executable", process.env.REMOTION_BROWSER] : [];
 if (!process.env.SKIP_RENDER) {
-  run("npx", ["remotion", "render", "src/index.ts", "Features", master, "--codec=h264", "--crf=16", "--audio-bitrate=192k", ...browser]);
+  // Remotion is installed in the website's node_modules; point it at this folder's assets.
+  run("npx", ["remotion", "render", "src/index.ts", "Features", master, `--public-dir=${path.join(root, "public")}`, "--codec=h264", "--crf=16", "--audio-bitrate=192k", ...browser]);
 }
 
 // 2. Web encodes (fast start so playback begins before the whole file loads)

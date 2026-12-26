@@ -1,8 +1,8 @@
 // Generates one voiceover clip per scene with ElevenLabs and writes their
 // durations to public/vo/durations.json (the video is timed from these).
 //
-//   ELEVENLABS_API_KEY=... node scripts/voiceover.mjs            # all scenes
-//   ELEVENLABS_API_KEY=... node scripts/voiceover.mjs templates  # just one
+//   npm run video:voiceover               # all scenes (from website/)
+//   npm run video:voiceover -- templates  # just one
 //
 // The key can also live in ~/.config/squalto/video.env.
 import fs from "node:fs";
