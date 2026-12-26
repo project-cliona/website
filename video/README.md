@@ -6,6 +6,7 @@ Output lives in `../public/video/` and is committed; everything here regenerates
 ## Files
 - `voiceover.json`: the script (one entry per scene) and voice settings. **Edit this to change what's said.**
 - `public/vo/`: generated voiceover clips + `durations.json`. Scene lengths follow these.
+- `public/music/bed.mp3`: background music, composed by `scripts/music.mjs` (royalty-free, generated in code). Ducked under the voice in `src/components/Music.tsx`.
 - `public/caps/`: screenshots of the app (squalto.com, demo account, owner name replaced, nothing submitted).
 - `public/film.mp4`: the landing-page product film (fetched by `npm run setup`, not committed).
 - `src/scenes/index.tsx`: every scene. Visual beats are timed as fractions of each scene's voiceover.
@@ -16,6 +17,7 @@ cd website/video
 npm install
 npm run setup                 # fetch the product film
 npm run voiceover             # all scenes, or: npm run voiceover -- templates
+npm run music                 # recompose the music bed to the new length
 npm run studio                # preview and scrub in the browser
 npm run render                # master + 1080p/720p web files, poster and captions
 ```
@@ -24,4 +26,4 @@ Voice: Sarah (`eleven_multilingual_v2`, stability 0.3, style 0.45). The free Ele
 
 ## Notes
 - Figures on screen are sample data, not customer results.
-- No background music yet; add an `<Audio>` track in `src/Video.tsx` (keep it around −20 dB under the voice).
+- Music sits at ~−14 dB under the voice and swells to ~−6 dB in the pauses (`UNDER_VOICE` / `IN_GAPS` in `src/components/Music.tsx`). Re-run `npm run music` after changing the voiceover so the track length matches.

@@ -1,6 +1,7 @@
 import { AbsoluteFill, Audio, Sequence, staticFile } from "remotion";
 import { fontFamily } from "./theme";
 import { Background, SceneFade } from "./components/ui";
+import { Music } from "./components/Music";
 import { SCENE_COMPONENTS } from "./scenes";
 import { SCENES } from "./timeline";
 
@@ -8,6 +9,7 @@ export function FeaturesVideo() {
   return (
     <AbsoluteFill style={{ fontFamily }}>
       <Background />
+      <Music />
       {SCENES.map((s) => {
         const Scene = SCENE_COMPONENTS[s.id];
         return (

@@ -5,6 +5,7 @@
   "scripts": {
     "setup": "node scripts/setup-assets.mjs",
     "voiceover": "node scripts/voiceover.mjs",
+    "music": "node scripts/music.mjs",
     "studio": "remotion studio src/index.ts",
     "render": "node scripts/render.mjs"
   },
