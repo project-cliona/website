@@ -10,6 +10,8 @@ import {
   Inbox,
   Users,
   BarChart3,
+  Code2,
+  Plug,
   type LucideIcon,
 } from "lucide-react";
 
@@ -315,6 +317,88 @@ export const FEATURES: Feature[] = [
     faqs: [
       { q: "Can I see delivery status per message?", a: "Yes — detailed delivery reports let you filter and inspect individual message status." },
       { q: "Is the data real time?", a: "Delivery and read receipts are ingested from Meta as they happen and reflected in your metrics." },
+    ],
+  },
+  {
+    slug: "developer-api",
+    icon: Code2,
+    navTitle: "Developer API & SDK",
+    shortDesc:
+      "Send WhatsApp messages from your own app with API keys and a typed, zero-dependency Node.js SDK.",
+    title: "Build WhatsApp Into Your Own Product",
+    tagline:
+      "Create API keys in your dashboard and send WhatsApp messages from your own code with the official Node.js SDK: typed, zero-dependency, and production-ready.",
+    heroBullets: [
+      "API keys you create and manage from the dashboard",
+      "Typed Node.js SDK with ESM, CommonJS and TypeScript types",
+      "Retries, idempotency and webhook verification built in",
+    ],
+    heroStat: { value: "0", label: "Runtime Dependencies" },
+    sectionTitle: "Everything Developers Need, Out of the Box",
+    detailCards: [
+      {
+        title: "API Keys",
+        desc: "Generate a Key ID and secret from the Developers page and use them as your credentials. Keep them on your server, like a password.",
+      },
+      {
+        title: "Production-Ready SDK",
+        desc: "Automatic retries with exponential backoff, idempotency keys on message and campaign sends, and typed errors you can branch on.",
+      },
+      {
+        title: "Webhooks & Pagination",
+        desc: "Verify webhook signatures and parse events with full types, and page through any list with a simple for await loop.",
+      },
+    ],
+    steps: [
+      { title: "Create an API key", desc: "Open Developers in your dashboard and create a key." },
+      { title: "Install the SDK", desc: "Run npm install @squalto/sdk. Works on Node 18 and above." },
+      { title: "Send a message", desc: "Send an approved template to any WhatsApp number in a few lines of code." },
+      { title: "Handle events", desc: "Verify incoming webhooks and react to delivery and read updates." },
+    ],
+    faqs: [
+      { q: "Which languages are supported?", a: "The official SDK is for Node.js (18, 20 and 22) and ships ESM and CommonJS builds with TypeScript types. Any other language can call the REST API directly." },
+      { q: "Will a retry send my message twice?", a: "No. Message and campaign sends use idempotency keys, so a retried request won't create a duplicate." },
+    ],
+  },
+  {
+    slug: "integrations",
+    icon: Plug,
+    navTitle: "Integrations",
+    shortDesc:
+      "Connect Squalto to Claude and other AI tools over MCP, and run WhatsApp from a chat. More apps coming soon.",
+    title: "Run WhatsApp From the Tools You Already Use",
+    tagline:
+      "Connect Squalto to Claude, Claude Code, Cursor or any app that supports the Model Context Protocol (MCP). Ask how a campaign did, tidy up your contacts or draft a template, right from a chat.",
+    heroBullets: [
+      "Claude and any MCP-compatible AI tool, available today",
+      "You choose what it can do and which number it uses",
+      "Sending stays off until you allow it",
+    ],
+    heroStat: { value: "MCP", label: "Open Standard" },
+    sectionTitle: "Your WhatsApp Account, One Chat Away",
+    detailCards: [
+      {
+        title: "Ask Anything",
+        desc: "See your account overview and quality rating, templates and their approval status, campaign results and failed messages, contacts and customer chats.",
+      },
+      {
+        title: "Get Things Done",
+        desc: "Create and update contacts, build lists, and draft templates and submit them to Meta for review, all by asking.",
+      },
+      {
+        title: "Stay in Control",
+        desc: "Viewing is always on and editing is on by default. Sending messages and launching campaigns are off until you turn them on, and a campaign confirms the exact recipient count first.",
+      },
+    ],
+    steps: [
+      { title: "Open Integrations", desc: "Go to Integrations in your Squalto dashboard." },
+      { title: "Connect your AI tool", desc: "Sign in from Claude, or use an API key for developer tools like Claude Code and Cursor." },
+      { title: "Choose permissions", desc: "Pick the WhatsApp number and what the tool is allowed to do." },
+      { title: "Start chatting", desc: "Ask questions and make changes in plain English." },
+    ],
+    faqs: [
+      { q: "Which apps can I connect today?", a: "Claude, and any app that supports the Model Context Protocol, such as Claude Code and Cursor. ChatGPT, Google Sheets, Shopify, WooCommerce, Razorpay, HubSpot, Zapier and Webhooks are coming soon." },
+      { q: "Can an AI tool message my customers without asking?", a: "Not unless you allow it. Sending is off by default, and when you turn it on, campaigns still confirm the exact recipient count before they launch." },
     ],
   },
 ];

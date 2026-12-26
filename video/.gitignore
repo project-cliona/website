@@ -1,0 +1,3 @@
+out/
+# Large source footage is fetched by `npm run video:setup`, not committed.
+public/film.mp4

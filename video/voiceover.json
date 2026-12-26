@@ -1,0 +1,68 @@
+{
+  "voice": {
+    "id": "EXAVITQu4vr4xnSDxMaL",
+    "name": "Sarah",
+    "model": "eleven_multilingual_v2",
+    "stability": 0.3,
+    "similarity_boost": 0.8,
+    "style": 0.45,
+    "use_speaker_boost": true
+  },
+  "scenes": [
+    {
+      "id": "hook",
+      "title": "",
+      "text": "You know where your customers spend most of their day? ... On WhatsApp. So that's exactly where your business should be. Meet Squalto."
+    },
+    {
+      "id": "onboarding",
+      "title": "Go live in minutes",
+      "text": "Getting set up takes just a few minutes. Connect your number through Meta's official sign-up, and we'll handle the registration and webhooks for you. No developer needed."
+    },
+    {
+      "id": "dashboard",
+      "title": "Everything at a glance",
+      "text": "Once you're in, your dashboard shows everything at a glance. Messages sent, delivered, and read, all in one place. And if you want a second opinion, just tap Get AI Insight."
+    },
+    {
+      "id": "templates",
+      "title": "AI template builder",
+      "text": "Now, WhatsApp asks for an approved template whenever you start a conversation. That could be an offer, an order update, or a one-time passcode. So just describe what you want to say, and our AI writes a template that's ready for Meta. You'll even see the approval come through, live."
+    },
+    {
+      "id": "contacts",
+      "title": "Contacts & segments",
+      "text": "Next, bring in your contacts. Upload a spreadsheet, tag people, and group them into segments, so the right message always reaches the right people."
+    },
+    {
+      "id": "campaigns",
+      "title": "Bulk campaigns",
+      "text": "Then, send a campaign to thousands of customers at once. Add images, videos, and buttons they can tap, preview exactly what they'll see, and hit send. If a message fails, we retry it for you, automatically."
+    },
+    {
+      "id": "inbox",
+      "title": "Shared team inbox",
+      "text": "And when your customers reply? Every conversation lands in one shared inbox, so your whole team can jump in and answer in real time. And with read receipts, you'll always know when they've seen your message."
+    },
+    {
+      "id": "automations",
+      "title": "Automations",
+      "text": "You can even put your follow-ups on autopilot. Welcome new customers, recover abandoned carts, and win back the quiet ones, without lifting a finger."
+    },
+    {
+      "id": "analytics",
+      "title": "Analytics & number health",
+      "text": "Want to know what's working? Track every message from sent to read, see which campaigns perform best, and keep an eye on your number's quality rating, so you stay in good standing with Meta."
+    },
+    {
+      "id": "developers",
+      "title": "API, SDK & Claude",
+      "text": "Building something of your own? Plug in our API and Node.js SDK. Or just ask Claude to send messages and check results for you."
+    },
+    {
+      "id": "close",
+      "title": "",
+      "text": "Squalto. Everything your business needs on WhatsApp. Start for free, today."
+    }
+  ]
+}

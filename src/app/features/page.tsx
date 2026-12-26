@@ -1,8 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ChevronRight, CheckCircle2 } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { MarketingNav } from "@/components/marketing/MarketingNav";
 import { MarketingFooter } from "@/components/marketing/MarketingFooter";
+import { FeaturesHero } from "@/components/marketing/FeaturesHero";
+import { FeaturesVideo } from "@/components/marketing/FeaturesVideo";
+import { FeaturesFaq } from "@/components/marketing/FeaturesFaq";
+import { FEATURES_FAQ } from "@/lib/featuresFaq";
 import { C, FEATURES } from "@/lib/marketing";
 
 export const metadata: Metadata = {
@@ -11,52 +15,14 @@ export const metadata: Metadata = {
     "Onboarding, AI template management, bulk campaigns, a shared team inbox, audience segmentation, and analytics — everything you need to grow on the WhatsApp Business API.",
 };
 
-const HIGHLIGHTS = [
-  "Official WhatsApp Business API partner",
-  "Go live in minutes with Embedded Signup",
-  "Built-in retries, real-time tracking & reporting",
-];
-
 export default function FeaturesPage() {
   return (
     <>
       <MarketingNav />
       <main>
-        {/* Hero */}
-        <section className="bg-white px-6 py-16 md:py-24">
-          <div className="max-w-3xl mx-auto text-center flex flex-col items-center gap-6">
-            <span
-              className="inline-flex items-center gap-2 text-xs font-semibold px-3 py-1 rounded-full"
-              style={{ backgroundColor: C.accentLight, color: C.accent }}
-            >
-              <CheckCircle2 size={12} />
-              One Platform for Everything WhatsApp
-            </span>
-            <h1 className="text-4xl md:text-5xl font-bold text-[#0F1117] leading-tight">
-              Powerful Features Built to Convert on WhatsApp
-            </h1>
-            <p className="text-base text-gray-600 max-w-xl leading-relaxed">
-              From connecting your number to measuring every message — Squalto gives you
-              everything you need to engage customers and grow sales on the WhatsApp Business API.
-            </p>
-            <div className="flex flex-wrap gap-3 justify-center">
-              <a
-                href="/auth/signup"
-                className="flex items-center gap-2 text-sm font-semibold text-white px-6 py-3 rounded-full"
-                style={{ backgroundColor: C.accent }}
-              >
-                Start for Free
-                <ChevronRight size={14} />
-              </a>
-              <Link
-                href="/#pricing"
-                className="flex items-center gap-2 text-sm font-semibold text-[#0F1117] px-6 py-3 rounded-full border border-gray-300 hover:border-gray-400 transition-colors"
-              >
-                View Pricing
-              </Link>
-            </div>
-          </div>
-        </section>
+        <FeaturesHero />
+
+        <FeaturesVideo />
 
         {/* Feature grid */}
         <section className="px-6 py-20" style={{ backgroundColor: C.darkBg }}>
@@ -76,7 +42,7 @@ export default function FeaturesPage() {
               </p>
             </div>
 
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
               {FEATURES.map((f) => (
                 <Link
                   key={f.slug}
@@ -107,17 +73,22 @@ export default function FeaturesPage() {
           </div>
         </section>
 
-        {/* Highlights strip */}
-        <section className="bg-white px-6 py-16">
-          <div className="max-w-5xl mx-auto grid sm:grid-cols-3 gap-6">
-            {HIGHLIGHTS.map((h) => (
-              <div key={h} className="flex items-start gap-3">
-                <CheckCircle2 size={18} className="mt-0.5 shrink-0" style={{ color: C.accent }} />
-                <span className="text-sm text-gray-700 leading-relaxed">{h}</span>
-              </div>
-            ))}
-          </div>
-        </section>
+        <FeaturesFaq />
+        <script
+          type="application/ld+json"
+          // FAQPage structured data so search engines can show these answers.
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              "@context": "https://schema.org",
+              "@type": "FAQPage",
+              mainEntity: FEATURES_FAQ.flatMap((g) => g.items).map((f) => ({
+                "@type": "Question",
+                name: f.q,
+                acceptedAnswer: { "@type": "Answer", text: f.a },
+              })),
+            }).replace(/</g, "\\u003c"),
+          }}
+        />
 
         {/* Final CTA */}
         <section className="px-6 py-24 text-center" style={{ backgroundColor: C.darkBg }}>
