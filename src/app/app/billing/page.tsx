@@ -106,6 +106,11 @@ export default function BillingPage() {
       if ("activated" in result) {
         notify.success(successMessage);
       } else {
+        // Close our dialog first: while a Radix dialog is open it traps focus and
+        // blocks pointer events outside itself, which includes the gateway's window.
+        setTopUp(null);
+        await new Promise((r) => setTimeout(r, 350)); // let the close animation unmount it
+        document.body.style.pointerEvents = "";
         const response = await openCheckout(result.checkout, {
           name: profile?.fullName ?? undefined,
           email: user?.email ?? undefined,
