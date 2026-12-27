@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronUp, LogOut, User as UserIcon, Settings, Repeat, ShieldCheck } from "lucide-react";
+import { ChevronUp, LogOut, User as UserIcon, Settings, Repeat, ShieldCheck, CreditCard } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -54,6 +54,11 @@ export function UserDock({ collapsed = false }: UserDockProps) {
         <DropdownMenuItem asChild>
           <Link href="/app/profile">
             <UserIcon className="h-4 w-4 mr-2" /> Profile
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link href="/app/billing">
+            <CreditCard className="h-4 w-4 mr-2" /> Billing
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
