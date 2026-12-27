@@ -8,7 +8,10 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useQuery } from "@tanstack/react-query";
 import { useUser } from "@/providers/userProvider";
+import { fetchBillingOverview } from "@/lib/api/billing";
+import { billingKeys } from "@/lib/queryKeys";
 import { getInitials } from "@/lib/utils";
 import { RoleGate } from "@/components/auth/RoleGate";
 import { ROLE_ADMIN } from "@/lib/rbac";
@@ -23,7 +26,20 @@ export function UserDock({ collapsed = false }: UserDockProps) {
 
   const initials = getInitials(profile?.fullName, user?.email);
   const displayName = profile?.fullName?.trim() || user?.email || "User";
-  const planLabel = "Free Plan";
+  // Shares the billing page's cache, so the label updates as soon as a plan changes.
+  const { data: billing } = useQuery({
+    queryKey: billingKeys.overview(),
+    queryFn: fetchBillingOverview,
+    staleTime: 60_000,
+  });
+  const sub = billing?.subscription;
+  const planLabel = !sub
+    ? ""
+    : sub.plan.isFree
+      ? "Free Plan"
+      : ["lapsed", "past_due", "unpaid"].includes(sub.status)
+        ? `${sub.plan.name} · Paused`
+        : `${sub.plan.name} Plan`;
 
   const handleLogout = async () => {
     await logout();

@@ -49,6 +49,11 @@ import { cn } from "@/lib/utils";
 
 const INTERVALS: BillingInterval[] = ["month", "quarter", "year"];
 
+/** Same window as the reminder emails: only nag in the last 7 days before renewal. */
+const REMINDER_WINDOW_MS = 7 * 86_400_000;
+const isRenewalDueSoon = (periodEnd: string | null) =>
+  Boolean(periodEnd) && new Date(periodEnd!).getTime() - Date.now() <= REMINDER_WINDOW_MS;
+
 const STATUS_BADGE: Record<string, { label: string; variant: "active" | "pending" | "inactive" | "rejected" }> = {
   active: { label: "Active", variant: "active" },
   past_due: { label: "Payment failed", variant: "rejected" },
@@ -255,13 +260,22 @@ export default function BillingPage() {
           <p className="mt-2 text-3xl font-semibold tracking-tight text-foreground">{rupees(balance)}</p>
           {onWalletPlan && wallet?.renewalPricePaise ? (
             <div className="mt-2 text-sm">
-              {sub.status === "active" && (wallet.shortfallPaise ?? 0) === 0 ? (
+              {sub.status !== "active" ? (
+                <p className="text-destructive">Add {rupees(wallet.shortfallPaise ?? 0)} to restart your plan</p>
+              ) : (wallet.shortfallPaise ?? 0) === 0 ? (
                 <p className="text-muted-foreground">
                   Covers renewals until <span className="font-medium text-foreground">{formatDate(wallet.coveredUntil)}</span>
                 </p>
-              ) : (
+              ) : sub.cancelAtPeriodEnd ? (
+                <p className="text-muted-foreground">Nothing more will be deducted.</p>
+              ) : isRenewalDueSoon(sub.currentPeriodEnd) ? (
                 <p className="text-destructive">
-                  Short by {rupees(wallet.shortfallPaise ?? 0)} for the next renewal
+                  Add {rupees(wallet.shortfallPaise ?? 0)} before {formatDate(sub.currentPeriodEnd)} to keep your plan running
+                </p>
+              ) : (
+                <p className="text-muted-foreground">
+                  Next renewal on <span className="font-medium text-foreground">{formatDate(sub.currentPeriodEnd)}</span>:{" "}
+                  {rupees(wallet.renewalPricePaise)} from your wallet. We&apos;ll remind you a week before.
                 </p>
               )}
             </div>
@@ -441,7 +455,13 @@ function StatusBanner({ overview, busy, onTopUp }: { overview: BillingOverview; 
       </Banner>
     );
   }
-  if (sub.mode === "wallet" && sub.status === "active" && !sub.cancelAtPeriodEnd && (wallet.shortfallPaise ?? 0) > 0) {
+  if (
+    sub.mode === "wallet" &&
+    sub.status === "active" &&
+    !sub.cancelAtPeriodEnd &&
+    (wallet.shortfallPaise ?? 0) > 0 &&
+    isRenewalDueSoon(sub.currentPeriodEnd)
+  ) {
     return (
       <Banner tone="warning" icon={<AlertTriangle className="h-5 w-5" />}>
         <p className="font-semibold">Top up before {formatDate(sub.currentPeriodEnd)}</p>
