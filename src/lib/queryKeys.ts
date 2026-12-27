@@ -38,3 +38,11 @@ export const wabaKeys = {
   analytics: (wabaId: string, tab: string, params?: unknown) =>
     ["whatsapp", wabaId, "analytics", tab, params ?? null] as const,
 } as const;
+
+/** Billing is per user, not per WhatsApp account. */
+export const billingKeys = {
+  all: ["billing"] as const,
+  plans: () => ["billing", "plans"] as const,
+  overview: () => ["billing", "overview"] as const,
+  walletTransactions: () => ["billing", "wallet", "transactions"] as const,
+} as const;
