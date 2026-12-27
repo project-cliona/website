@@ -3,22 +3,15 @@ import Link from "next/link";
 import {
   ArrowDown,
   ArrowRight,
-  BarChart2,
-  Bot,
-  CheckCircle2,
-  ChevronRight,
-  Code2,
-  Inbox,
-  Link2,
-  MessageSquare,
   ShieldCheck,
-  Zap,
-  type LucideIcon,
 } from "lucide-react";
 import { MarketingNav } from "@/components/marketing/MarketingNav";
 import { MarketingFooter } from "@/components/marketing/MarketingFooter";
 import { Reveal } from "@/components/marketing/Reveal";
 import { ProductFilm } from "@/components/marketing/ProductFilm";
+import { HowItWorksStory } from "@/components/marketing/HowItWorksStory";
+import { WhatsAppPlatform } from "@/components/marketing/WhatsAppPlatform";
+import { WhatsAppExplainer } from "@/components/marketing/WhatsAppExplainer";
 import { AppLogo } from "@/components/integrations/AppLogo";
 import { CATALOG, findApp } from "@/lib/integrations/catalog";
 import { cn } from "@/lib/utils";
@@ -132,310 +125,51 @@ function Hero() {
   );
 }
 
-// ─── How it works: stills from the film ───────────────────────────────────────
-const steps = [
-  {
-    image: "/landing/step-contacts.webp",
-    alt: "Contact segments in Squalto: all subscribers, active customers, VIP members and inactive users",
-    title: "Bring in your contacts",
-    desc: "Import a CSV, then group people into segments so the right people get the right message.",
-  },
-  {
-    image: "/landing/step-campaign.webp",
-    alt: "Writing a WhatsApp campaign with a live phone preview",
-    title: "Send a campaign in minutes",
-    desc: "Name it, pick an approved template and fill in your message. The live preview shows exactly what customers will see.",
-  },
-  {
-    image: "/landing/step-inbox.webp",
-    alt: "The Squalto inbox with a customer conversation open",
-    title: "Reply from one inbox",
-    desc: "Every WhatsApp chat lands in one place, so your team can answer as soon as a customer writes back.",
-  },
-  {
-    image: "/landing/step-automations.webp",
-    alt: "Automations in Squalto, with the cart recovery flow highlighted",
-    title: "Put follow-ups on autopilot",
-    desc: "Welcome new customers, recover abandoned carts and bring back quiet customers automatically.",
-  },
-];
-
+// ─── How it works: scroll-driven product story ────────────────────────────────
 function HowItWorks() {
   return (
-    <section id="about" className="scroll-mt-16 border-t border-slate-200/70 bg-slate-50 px-6 py-20 md:py-28">
+    <section id="about" className="scroll-mt-16 border-t border-slate-200/70 bg-slate-50 px-6 pt-20 md:pt-28 pb-20 lg:pb-28">
       <SectionHeading
         eyebrow="How it works"
         title="From contact list to conversation"
         subtitle="Import, send, reply and automate, all from one dashboard."
       />
-      <div className="mx-auto mt-12 grid max-w-6xl gap-5 md:mt-16 md:grid-cols-2">
-        {steps.map((s, i) => (
-          <Reveal
-            key={s.title}
-            as="article"
-            delay={(i % 2) * 0.08}
-            className="group flex flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-e1 transition-shadow duration-300 hover:shadow-e3"
-          >
-            <div className="relative aspect-video overflow-hidden border-b border-slate-100 bg-slate-100">
-              <Image
-                src={s.image}
-                alt={s.alt}
-                fill
-                sizes="(min-width: 1152px) 566px, (min-width: 768px) 50vw, 100vw"
-                className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
-              />
-            </div>
-            <div className="flex flex-1 flex-col p-6 md:p-8">
-              <span className="text-xs font-semibold uppercase tracking-[0.18em] text-primary-600">Step {i + 1}</span>
-              <h3 className="mt-2 text-xl font-semibold tracking-tight text-slate-950 md:text-2xl">{s.title}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-slate-600 md:text-base">{s.desc}</p>
-            </div>
-          </Reveal>
-        ))}
+      <div className="mt-12 md:mt-16">
+        <HowItWorksStory />
       </div>
     </section>
   );
 }
 
-// ─── Platform ─────────────────────────────────────────────────────────────────
-interface PlatformFeature {
-  icon: LucideIcon;
-  title: string;
-  desc: string;
-  href?: string;
-  /** Grid span classes. */
-  span?: string;
-  visual?: "chat" | "channels";
-}
-
-const platform: PlatformFeature[] = [
-  {
-    icon: MessageSquare,
-    title: "WhatsApp Business API",
-    desc: "Send verified, high-deliverability messages via official Meta-approved channels with green badge support.",
-    span: "lg:col-span-2",
-    visual: "chat",
-  },
-  {
-    icon: Zap,
-    title: "RCS Rich Messaging",
-    desc: "Deliver interactive rich cards, image carousels, and quick-reply buttons over RCS.",
-  },
-  {
-    icon: Bot,
-    title: "AI Chatbot Builder",
-    desc: "Build no-code automation flows that handle FAQs, bookings, and support around the clock.",
-  },
-  {
-    icon: Inbox,
-    title: "Multi-Channel Inbox",
-    desc: "Manage WhatsApp, RCS, and SMS conversations from a single unified agent workspace.",
-    span: "lg:col-span-2",
-    visual: "channels",
-  },
-  {
-    icon: BarChart2,
-    title: "Smart Analytics",
-    desc: "Track delivery, read rates, conversion funnels, and agent performance with real-time dashboards.",
-  },
-  {
-    icon: Link2,
-    title: "CRM Integration",
-    desc: "Sync contacts and conversation history with your existing CRM, ERP, or e-commerce platform.",
-  },
-  {
-    icon: Code2,
-    title: "Node.js SDK",
-    desc: "Ship faster with our typed, zero-dependency Node.js SDK: auth, retries, auto-pagination, and webhooks built in.",
-    href: "/docs/sdk",
-    span: "md:col-span-2 lg:col-span-1",
-  },
-];
-
-function ChatVisual() {
-  const bubbles = [
-    { out: false, text: "Hi! I left something in my cart." },
-    { out: true, text: "Here's your cart, with 20% off if you check out now." },
-    { out: false, text: "That's perfect, buying now!" },
-  ];
-  return (
-    <div aria-hidden className="w-full shrink-0 space-y-2 rounded-xl border border-white/10 bg-[#0B141A] p-3 lg:w-[290px]">
-      {bubbles.map((b) => (
-        <p
-          key={b.text}
-          className={cn(
-            "w-fit max-w-[85%] rounded-lg px-3 py-2 text-xs leading-snug text-[#E9EDEF]",
-            b.out ? "ml-auto rounded-tr-none bg-[#005C4B]" : "rounded-tl-none bg-[#202C33]",
-          )}
-        >
-          {b.text}
-        </p>
-      ))}
-    </div>
-  );
-}
-
-function ChannelsVisual() {
-  const chats = [
-    { name: "Meera", text: "Is the blue one still in stock?", channel: "WhatsApp", dot: "bg-channel-whatsapp" },
-    { name: "Arjun", text: "Can I change my delivery slot?", channel: "RCS", dot: "bg-channel-rcs" },
-    { name: "Neha", text: "Thank you, got it!", channel: "SMS", dot: "bg-slate-400" },
-  ];
-  return (
-    <ul aria-hidden className="w-full shrink-0 divide-y divide-white/10 rounded-xl border border-white/10 bg-white/[0.03] lg:w-[290px]">
-      {chats.map((c) => (
-        <li key={c.name} className="flex items-center gap-3 px-3 py-2.5">
-          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-white/10 text-xs font-semibold text-white">
-            {c.name[0]}
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-xs font-medium text-white">{c.name}</span>
-            <span className="block truncate text-xs text-slate-400">{c.text}</span>
-          </span>
-          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-white/5 px-2 py-0.5 text-[11px] text-slate-300">
-            <span className={cn("h-1.5 w-1.5 rounded-full", c.dot)} />
-            {c.channel}
-          </span>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-function PlatformCard({ feature: f }: { feature: PlatformFeature }) {
-  const body = (
-    <div
-      className={cn(
-        "flex h-full flex-col gap-6 rounded-2xl border border-white/10 bg-white/[0.03] p-6 transition-colors duration-300 hover:border-primary-400/40 hover:bg-white/[0.05] md:p-7",
-        f.visual && "lg:flex-row lg:items-center",
-      )}
-    >
-      <div className="flex flex-1 flex-col gap-4">
-        <span className="grid h-10 w-10 place-items-center rounded-xl bg-primary-500/15 text-primary-300 ring-1 ring-primary-400/20">
-          <f.icon className="h-5 w-5" />
-        </span>
-        <div>
-          <h3 className="text-base font-semibold text-white">{f.title}</h3>
-          <p className="mt-1.5 text-sm leading-relaxed text-slate-400">{f.desc}</p>
-          {f.href && (
-            <span className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-primary-300">
-              Read the docs
-              <ChevronRight className="h-3.5 w-3.5" />
-            </span>
-          )}
-        </div>
-      </div>
-      {f.visual === "chat" && <ChatVisual />}
-      {f.visual === "channels" && <ChannelsVisual />}
-    </div>
-  );
-
-  return (
-    <Reveal className={f.span}>
-      {f.href ? (
-        <a href={f.href} className={cn("block h-full rounded-2xl", focusRing)}>
-          {body}
-        </a>
-      ) : (
-        body
-      )}
-    </Reveal>
-  );
-}
-
+// ─── Platform: what Squalto does on WhatsApp ──────────────────────────────────
 function Platform() {
   return (
     <section id="features" className="relative isolate overflow-hidden bg-[#0B0D14] px-6 py-20 md:py-28">
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[520px] bg-[radial-gradient(50%_60%_at_50%_0%,rgb(79_70_229/0.28),transparent_70%)]"
+        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[520px] bg-[radial-gradient(50%_60%_at_50%_0%,rgb(37_211_102/0.16),transparent_70%)]"
       />
       <SectionHeading
         dark
         eyebrow="Platform"
-        title="Efficient and integrated messaging platform"
-        subtitle="Everything you need to engage customers at scale, from first touch to loyalty."
+        title="Everything you need to run WhatsApp for your business"
+        subtitle="From connecting your number to your thousandth reply, built on Meta's official WhatsApp Business API."
       />
-      <div className="mx-auto mt-12 grid max-w-6xl gap-4 md:mt-16 md:grid-cols-2 lg:grid-cols-3">
-        {platform.map((f) => (
-          <PlatformCard key={f.title} feature={f} />
-        ))}
-      </div>
+      <WhatsAppPlatform />
     </section>
   );
 }
 
-// ─── Results ──────────────────────────────────────────────────────────────────
-const benefits = [
-  "Boost delivery rates with verified sender IDs",
-  "Automate 80% of customer queries with AI",
-  "Recover abandoned carts via WhatsApp nudges",
-  "Scale campaigns to millions without extra headcount",
-];
-
-const metrics = [
-  { value: "98%", label: "Delivery rate" },
-  { value: "80%", label: "Queries automated" },
-  { value: "35%", label: "Cart recovery" },
-  { value: "2s", label: "Average response time" },
-];
-
-function Results() {
+// ─── WhatsApp 101: how business messaging works ───────────────────────────────
+function WhatsApp101() {
   return (
-    <section className="overflow-x-clip bg-white px-6 py-20 md:py-28">
-      <div className="mx-auto grid max-w-6xl items-center gap-14 lg:grid-cols-2 lg:gap-16">
-        <Reveal className="relative">
-          <div className="overflow-hidden rounded-2xl border border-slate-200 shadow-e4">
-            <Image
-              src="/landing/results-analytics.webp"
-              alt="Squalto analytics: delivery funnel from accepted to read, and messages over time"
-              width={1440}
-              height={810}
-              sizes="(min-width: 1152px) 544px, (min-width: 1024px) 45vw, 100vw"
-              className="h-auto w-full"
-            />
-          </div>
-          <div className="absolute -left-2 -top-6 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-e3 sm:-left-6">
-            <p className="text-2xl font-semibold tracking-tight text-primary-600">3×</p>
-            <p className="text-xs text-slate-500">higher conversion vs email</p>
-          </div>
-          <div className="absolute -bottom-6 -right-2 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-e3 sm:-right-6">
-            <p className="text-2xl font-semibold tracking-tight text-slate-950">98%</p>
-            <p className="text-xs text-slate-500">message open rate</p>
-          </div>
-        </Reveal>
-
-        <Reveal>
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary-600">Results</p>
-          <h2 className="mt-3 text-3xl font-semibold tracking-tight text-slate-950 md:text-[44px] md:leading-[1.1]">
-            Key benefits for your business
-          </h2>
-          <p className="mt-4 text-base leading-relaxed text-slate-600">
-            Track every message from sent to read, and spot where people drop off.
-          </p>
-          <ul className="mt-8 flex flex-col gap-4">
-            {benefits.map((b) => (
-              <li key={b} className="flex items-start gap-3">
-                <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-primary-600" />
-                <span className="text-sm leading-relaxed text-slate-700 md:text-base">{b}</span>
-              </li>
-            ))}
-          </ul>
-          <a href="/auth/signup" className={cn(primaryButton, "mt-10")}>
-            Start for free
-            <ArrowRight className="h-4 w-4" />
-          </a>
-        </Reveal>
-      </div>
-
-      <dl className="mx-auto mt-20 grid max-w-6xl grid-cols-2 gap-4 lg:grid-cols-4">
-        {metrics.map((m) => (
-          <div key={m.label} className="flex flex-col-reverse gap-1 rounded-2xl border border-slate-200 bg-slate-50/60 p-5 md:p-6">
-            <dt className="text-sm text-slate-500">{m.label}</dt>
-            <dd className="text-3xl font-semibold tracking-tight text-slate-950 md:text-4xl">{m.value}</dd>
-          </div>
-        ))}
-      </dl>
+    <section id="whatsapp-101" className="scroll-mt-16 overflow-x-clip bg-white px-6 py-20 md:py-28">
+      <SectionHeading
+        eyebrow="WhatsApp 101"
+        title="How WhatsApp business messaging works"
+        subtitle="The rules Meta sets, in plain words, so you know what you can send, when, and what it costs."
+      />
+      <WhatsAppExplainer />
     </section>
   );
 }
@@ -549,7 +283,7 @@ export default function Home() {
         <Hero />
         <HowItWorks />
         <Platform />
-        <Results />
+        <WhatsApp101 />
         <Integrations />
         <FinalCta />
       </main>
