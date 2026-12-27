@@ -262,7 +262,11 @@ export default function BillingPage() {
             </div>
           ) : (
             <p className="mt-2 text-sm text-muted-foreground">
-              {sub.mode === "autopay" ? "Not used while you're on autopay." : "Add money when you choose a plan."}
+              {sub.mode === "autopay"
+                ? "Not used while you're on autopay."
+                : balance > 0
+                  ? "Used towards the next plan you choose."
+                  : "Add money when you choose a plan."}
             </p>
           )}
           <div className="flex-1" />
@@ -312,7 +316,7 @@ export default function BillingPage() {
           ))}
         </div>
         {!overview.autopayEnabled && (
-          <p className="text-caption text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             Plans are paid from your wallet: top up whenever you like, and the price is deducted on each renewal date. Autopay is coming soon.
           </p>
         )}
@@ -529,7 +533,7 @@ function PlanCard({
       {!plan.isFree && price && !isCurrent && (
         <div className="mt-5 space-y-2">
           {hasRunningPlan ? (
-            <p className="text-caption text-muted-foreground">Cancel your current plan to switch.</p>
+            <p className="text-xs text-muted-foreground">Cancel your current plan to switch.</p>
           ) : (
             <>
               <Button className="w-full" onClick={() => onWallet(price)} disabled={busy}>
@@ -543,7 +547,7 @@ function PlanCard({
                 </Button>
               )}
               {overview.autopayEnabled && !price.modes.includes("autopay") && (
-                <p className="text-caption text-muted-foreground">Autopay isn&apos;t available above ₹15,000.</p>
+                <p className="text-xs text-muted-foreground">Autopay isn&apos;t available above ₹15,000.</p>
               )}
             </>
           )}

@@ -115,12 +115,12 @@ export function TopUpModal({
               invalid={tooLow}
             />
           </div>
-          <p className={cn("mt-1.5 text-caption", tooLow ? "text-destructive" : "text-muted-foreground")}>
+          <p className={cn("mt-1.5 text-xs", tooLow ? "text-destructive" : "text-muted-foreground")}>
             Minimum {rupees(request.minPaise)}, enough to cover one renewal of {rupees(request.pricePaise)}.
           </p>
         </div>
 
-        <p className="text-caption text-muted-foreground">
+        <p className="text-xs leading-relaxed text-muted-foreground">
           Wallet balance is non-refundable and never expires. Your plan price is deducted from it on each renewal date.
         </p>
       </ModalBody>
