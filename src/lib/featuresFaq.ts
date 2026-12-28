@@ -67,7 +67,7 @@ export const FEATURES_FAQ: FaqGroup[] = [
     items: [
       {
         q: "How much does Squalto cost?",
-        a: "You can start for free, with no credit card, and connect your WhatsApp number before choosing a paid plan. Meta's own WhatsApp messaging fees are billed at cost on top of your plan.",
+        a: "Start on the Free plan, with no credit card, and connect your WhatsApp number. When you're ready, Pro gives you every feature with no limits for ₹1,499 a month + GST, or less with quarterly (10% off) or yearly (20% off) billing. Meta's own WhatsApp message fees are separate.",
       },
       {
         q: "Can my whole team use the same inbox?",

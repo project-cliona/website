@@ -2,31 +2,58 @@ import type { Metadata } from "next";
 import { ChevronRight } from "lucide-react";
 import { MarketingNav } from "@/components/marketing/MarketingNav";
 import { MarketingFooter } from "@/components/marketing/MarketingFooter";
-import { PricingPlans } from "@/components/marketing/PricingPlans";
+import { FALLBACK_PLANS, PricingPlans, type PricingPlan } from "@/components/marketing/PricingPlans";
 import { C } from "@/lib/marketing";
 
 export const metadata: Metadata = {
-  title: "Pricing — Plans for Every Business Scale | Squalto",
+  title: "Pricing — Free and Pro plans | Squalto",
   description:
-    "Simple, transparent pricing for WhatsApp Business messaging. Start free and scale as you grow — no hidden fees.",
+    "Simple pricing for WhatsApp Business messaging. Start free, or get every feature with Pro from ₹1,499/month + GST. Monthly, quarterly and yearly billing.",
 };
+
+/** Live plans from the billing API (refreshed hourly), falling back to the built-in catalogue. */
+async function getPlans(): Promise<PricingPlan[]> {
+  const base = process.env.NEXT_PUBLIC_API_URL;
+  if (!base) return FALLBACK_PLANS;
+  try {
+    const res = await fetch(`${base}/billing/plans`, { next: { revalidate: 3600 } });
+    if (!res.ok) return FALLBACK_PLANS;
+    const plans = (await res.json())?.result?.plans as PricingPlan[] | undefined;
+    return plans?.some((p) => !p.isFree && p.prices.length) ? plans : FALLBACK_PLANS;
+  } catch {
+    return FALLBACK_PLANS;
+  }
+}
 
 const FAQS = [
   {
-    q: "Do I pay for WhatsApp conversations separately?",
-    a: "Meta charges per-conversation fees that are billed at cost. Your Squalto plan covers the platform, automation, and support.",
+    q: "What's included in Pro?",
+    a: "Everything in Squalto, with no usage limits: unlimited contacts, campaigns and WhatsApp numbers, the shared team inbox, templates, analytics and delivery reports, and the API, SDK and integrations.",
   },
   {
-    q: "Can I change plans later?",
-    a: "Yes — upgrade or downgrade anytime. Changes take effect at the start of your next billing cycle.",
+    q: "Is the Free plan really free?",
+    a: "Yes. Free has no time limit and needs no credit card. You can connect your WhatsApp number and try Squalto with up to 500 contacts and 1,000 messages a month, then move to Pro whenever you're ready.",
   },
   {
-    q: "Is there a free trial?",
-    a: "You can get started for free and connect your WhatsApp Business number before committing to a paid plan.",
+    q: "How does paying from the wallet work?",
+    a: "You top up your Squalto wallet, and the Pro price is deducted on each renewal date. We email you and show a reminder in the app a week before if your balance is short. If it doesn't cover the renewal, your plan pauses and restarts the moment you top up. Wallet balance never expires and is non-refundable.",
+  },
+  {
+    q: "Do prices include GST?",
+    a: "Prices are shown before GST. 18% GST is added at checkout, so Pro costs ₹1,769 a month including GST. Quarterly billing saves 10% and yearly saves 20%.",
+  },
+  {
+    q: "Do I pay for WhatsApp messages separately?",
+    a: "Yes. Meta charges its own fees for WhatsApp messages, separately from your Squalto plan.",
+  },
+  {
+    q: "Can I cancel anytime?",
+    a: "Yes. Cancel from Billing and you keep Pro until the end of the period you've paid for, then move to Free. Nothing more is deducted from your wallet.",
   },
 ];
 
-export default function PricingPage() {
+export default async function PricingPage() {
+  const plans = await getPlans();
   return (
     <>
       <MarketingNav />
@@ -41,10 +68,10 @@ export default function PricingPage() {
               Pricing
             </span>
             <h1 className="text-4xl md:text-5xl font-bold text-[#0F1117] leading-tight">
-              Tailored Plans for Your Business Scale
+              One plan with everything. Start free.
             </h1>
             <p className="text-base text-gray-600 max-w-xl leading-relaxed">
-              Start free, scale as you grow. No hidden fees — only pay for what you use.
+              Try Squalto free on your own WhatsApp number. When you&apos;re ready, Pro gives you every feature with no limits.
             </p>
           </div>
         </section>
@@ -52,7 +79,7 @@ export default function PricingPage() {
         {/* Plans */}
         <section className="px-6 pb-20" style={{ backgroundColor: "#fff" }}>
           <div className="max-w-7xl mx-auto">
-            <PricingPlans />
+            <PricingPlans plans={plans} />
           </div>
         </section>
 
