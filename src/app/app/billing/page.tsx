@@ -1,8 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, CalendarClock, Check, CircleSlash, Repeat, Wallet } from "lucide-react";
+import { AlertTriangle, Building2, CalendarClock, Check, CircleSlash, Download, Repeat, Wallet } from "lucide-react";
 import { PageHeading } from "@/components/ui/PageHeading";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/badge";
@@ -10,6 +10,8 @@ import { Button } from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { TopUpModal, type TopUpRequest } from "@/components/billing/TopUpModal";
+import { BillingDetailsModal } from "@/components/billing/BillingDetailsModal";
+import { stateName } from "@/components/billing/gstStates";
 import {
   INTERVAL_LABEL,
   PER_INTERVAL,
@@ -22,11 +24,16 @@ import {
 } from "@/components/billing/format";
 import {
   createCheckout,
+  downloadInvoicePdf,
   fetchBillingOverview,
+  fetchBillingProfile,
+  fetchInvoices,
   fetchPlans,
   fetchWalletTransactions,
   resumePlan,
+  saveBillingProfile,
   verifyCheckout,
+  type BillingProfile,
   type BillingInterval,
   type BillingOverview,
   type Plan,
@@ -61,10 +68,54 @@ export default function BillingPage() {
   const [interval, setBillingInterval] = useState<BillingInterval>("month");
   const [topUp, setTopUp] = useState<TopUpRequest | null>(null);
   const [busy, setBusy] = useState(false);
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const [detailsReason, setDetailsReason] = useState<string | undefined>();
+  const afterDetails = useRef<(() => void) | null>(null);
+  const [downloading, setDownloading] = useState<number | null>(null);
 
   const plansQuery = useQuery({ queryKey: billingKeys.plans(), queryFn: fetchPlans });
   const overviewQuery = useQuery({ queryKey: billingKeys.overview(), queryFn: fetchBillingOverview });
   const txnsQuery = useQuery({ queryKey: billingKeys.walletTransactions(), queryFn: fetchWalletTransactions });
+  const profileQuery = useQuery({ queryKey: billingKeys.profile(), queryFn: fetchBillingProfile });
+  const invoicesQuery = useQuery({ queryKey: billingKeys.invoices(), queryFn: fetchInvoices });
+  const billingProfile = profileQuery.data?.profile ?? null;
+
+  const saveDetails = useMutation({
+    mutationFn: saveBillingProfile,
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: billingKeys.profile() });
+      notify.success("Billing details saved");
+      setDetailsOpen(false);
+      const next = afterDetails.current;
+      afterDetails.current = null;
+      if (next) setTimeout(next, 350); // after the dialog has closed
+    },
+  });
+
+  /** GST invoices need billing details: ask for them once, then continue. */
+  function requireDetails(next: () => void) {
+    if (billingProfile) return next();
+    afterDetails.current = next;
+    setDetailsReason("Add your billing details first. They appear on the GST invoice for this payment.");
+    setDetailsOpen(true);
+  }
+
+  function editDetails() {
+    afterDetails.current = null;
+    setDetailsReason(undefined);
+    setDetailsOpen(true);
+  }
+
+  async function download(inv: { id: number; number: string }) {
+    setDownloading(inv.id);
+    try {
+      await downloadInvoicePdf(inv);
+    } catch (e) {
+      notify.error(e, "Couldn't download the invoice");
+    } finally {
+      setDownloading(null);
+    }
+  }
 
   const refresh = () => qc.invalidateQueries({ queryKey: billingKeys.all });
 
@@ -124,6 +175,10 @@ export default function BillingPage() {
   }
 
   function openTopUp() {
+    requireDetails(showTopUp);
+  }
+
+  function showTopUp() {
     if (!wallet?.renewalPricePaise || !sub) return;
     setTopUp({
       title: "Top up wallet",
@@ -135,14 +190,14 @@ export default function BillingPage() {
   }
 
   function choosePlanWithWallet(plan: Plan, price: PlanPrice) {
-    setTopUp({
+    requireDetails(() => setTopUp({
       title: `${plan.name} · ${INTERVAL_LABEL[price.interval]}`,
       description: `${rupees(price.amountPaise)}${PER_INTERVAL[price.interval]}, paid from your wallet. Top up now and your plan starts today.`,
       pricePaise: price.amountPaise,
       balancePaise: balance,
       minPaise: minTopUp(price.amountPaise, balance),
       priceId: price.id,
-    });
+    }));
   }
 
   if (overviewQuery.isLoading || plansQuery.isLoading) {
@@ -314,7 +369,9 @@ export default function BillingPage() {
               overview={overview}
               busy={busy}
               onWallet={(price) => choosePlanWithWallet(plan, price)}
-              onAutopay={(price) => pay({ mode: "autopay", priceId: price.id }, `You're on ${plan.name} with autopay`)}
+              onAutopay={(price) =>
+                requireDetails(() => pay({ mode: "autopay", priceId: price.id }, `You're on ${plan.name} with autopay`))
+              }
             />
           ))}
         </div>
@@ -324,6 +381,96 @@ export default function BillingPage() {
           </p>
         )}
       </section>
+
+      {/* Billing details + invoices */}
+      <div className="grid gap-4 lg:grid-cols-3">
+        <Card className="p-5">
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-center gap-2 text-caption text-muted-foreground">
+              <Building2 className="h-4 w-4" />
+              Billing details
+            </div>
+            {billingProfile && (
+              <Button variant="ghost" size="xs" onClick={editDetails}>
+                Edit
+              </Button>
+            )}
+          </div>
+          {billingProfile ? (
+            <div className="mt-3 space-y-1 text-sm">
+              <p className="font-semibold text-foreground">{billingProfile.legalName}</p>
+              <p className="text-muted-foreground">
+                {[billingProfile.addressLine1, billingProfile.addressLine2].filter(Boolean).join(", ")}
+              </p>
+              <p className="text-muted-foreground">
+                {billingProfile.city} {billingProfile.pincode}, {stateName(billingProfile.stateCode)}
+              </p>
+              <p className="pt-1 text-muted-foreground">
+                GSTIN:{" "}
+                <span className="font-mono text-foreground">{billingProfile.gstin ?? "Not registered"}</span>
+              </p>
+            </div>
+          ) : (
+            <div className="mt-3">
+              <p className="text-sm text-muted-foreground">
+                Add your business name and address for GST invoices. Add a GSTIN to claim input tax credit.
+              </p>
+              <Button variant="outline" size="sm" className="mt-3" onClick={editDetails}>
+                Add billing details
+              </Button>
+            </div>
+          )}
+        </Card>
+
+        <Card className="overflow-hidden lg:col-span-2">
+          <div className="flex items-center justify-between border-b border-border px-5 py-3">
+            <h2 className="text-sm font-semibold text-foreground">Invoices</h2>
+            <span className="text-xs text-muted-foreground">GST invoice for every payment</span>
+          </div>
+          {invoicesQuery.data && invoicesQuery.data.length > 0 ? (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Invoice</TableHead>
+                  <TableHead>Date</TableHead>
+                  <TableHead className="text-right">GST</TableHead>
+                  <TableHead className="text-right">Total</TableHead>
+                  <TableHead className="w-12" />
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {invoicesQuery.data.map((inv) => (
+                  <TableRow key={inv.id}>
+                    <TableCell className="font-mono text-foreground">{inv.number}</TableCell>
+                    <TableCell className="whitespace-nowrap text-muted-foreground">{formatDate(inv.issuedAt)}</TableCell>
+                    <TableCell className="text-right text-muted-foreground">
+                      {rupees(inv.cgstPaise + inv.sgstPaise + inv.igstPaise)}
+                    </TableCell>
+                    <TableCell className="text-right font-medium text-foreground">{rupees(inv.totalPaise)}</TableCell>
+                    <TableCell className="text-right">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        aria-label={`Download invoice ${inv.number}`}
+                        onClick={() => download(inv)}
+                        loading={downloading === inv.id}
+                      >
+                        {downloading !== inv.id && <Download className="h-4 w-4" />}
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          ) : (
+            <p className="px-5 py-6 text-sm text-muted-foreground">
+              {profileQuery.data && !profileQuery.data.invoicingEnabled
+                ? "Invoices will appear here for your payments."
+                : "No invoices yet. You'll get a GST invoice by email for every payment."}
+            </p>
+          )}
+        </Card>
+      </div>
 
       {/* Wallet history */}
       <section className="space-y-3">
@@ -365,6 +512,20 @@ export default function BillingPage() {
           )}
         </Card>
       </section>
+
+      <BillingDetailsModal
+        open={detailsOpen}
+        initial={billingProfile ?? (profileQuery.data?.defaults as BillingProfile | null) ?? null}
+        saving={saveDetails.isPending}
+        reason={detailsReason}
+        onClose={() => {
+          afterDetails.current = null;
+          setDetailsOpen(false);
+        }}
+        onSave={async (p) => {
+          await saveDetails.mutateAsync(p);
+        }}
+      />
 
       <TopUpModal
         request={topUp}

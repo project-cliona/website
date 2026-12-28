@@ -114,3 +114,62 @@ export const resumePlan = async (): Promise<BillingOverview> => {
   const res = await authenticatedApiClient().post("/billing/resume");
   return res.data.result;
 };
+
+export interface BillingProfile {
+  legalName: string;
+  gstin: string | null;
+  addressLine1: string;
+  addressLine2: string | null;
+  city: string;
+  stateCode: string;
+  pincode: string;
+}
+
+export interface BillingProfileResponse {
+  profile: BillingProfile | null;
+  /** Pre-fill from KYC when there's no profile yet. */
+  defaults: BillingProfile | null;
+  invoicingEnabled: boolean;
+}
+
+export interface InvoiceSummary {
+  id: number;
+  number: string;
+  issuedAt: string;
+  totalPaise: number;
+  taxablePaise: number;
+  cgstPaise: number;
+  sgstPaise: number;
+  igstPaise: number;
+}
+
+/** GET /api/v1/billing/profile */
+export const fetchBillingProfile = async (): Promise<BillingProfileResponse> => {
+  const res = await authenticatedApiClient().get("/billing/profile");
+  return res.data.result;
+};
+
+/** PUT /api/v1/billing/profile */
+export const saveBillingProfile = async (body: BillingProfile): Promise<BillingProfile> => {
+  const res = await authenticatedApiClient().put("/billing/profile", body);
+  return res.data.result;
+};
+
+/** GET /api/v1/billing/invoices */
+export const fetchInvoices = async (): Promise<InvoiceSummary[]> => {
+  const res = await authenticatedApiClient().get("/billing/invoices");
+  return res.data.result;
+};
+
+/** GET /api/v1/billing/invoices/:id/pdf — downloads the PDF in the browser. */
+export const downloadInvoicePdf = async (invoice: Pick<InvoiceSummary, "id" | "number">) => {
+  const res = await authenticatedApiClient().get(`/billing/invoices/${invoice.id}/pdf`, { responseType: "blob" });
+  const url = URL.createObjectURL(res.data as Blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `${invoice.number}.pdf`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+};

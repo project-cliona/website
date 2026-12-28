@@ -45,4 +45,6 @@ export const billingKeys = {
   plans: () => ["billing", "plans"] as const,
   overview: () => ["billing", "overview"] as const,
   walletTransactions: () => ["billing", "wallet", "transactions"] as const,
+  profile: () => ["billing", "profile"] as const,
+  invoices: () => ["billing", "invoices"] as const,
 } as const;
