@@ -279,16 +279,6 @@ export default function BillingPage() {
             />
           </dl>
 
-          {describeLimits(sub.plan.limits, sub.plan.isFree).length > 0 && (
-            <ul className="mt-5 flex flex-wrap gap-x-5 gap-y-2 border-t border-border pt-4">
-              {describeLimits(sub.plan.limits, sub.plan.isFree).map((l) => (
-                <li key={l} className="flex items-center gap-1.5 text-sm text-muted-foreground">
-                  <Check className="h-3.5 w-3.5 text-primary-600" />
-                  {l}
-                </li>
-              ))}
-            </ul>
-          )}
         </Card>
 
         {/* Wallet */}
