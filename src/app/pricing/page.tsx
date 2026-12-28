@@ -47,8 +47,8 @@ const FAQS = [
     a: "Yes. Meta charges its own fees for WhatsApp messages, separately from your Squalto plan.",
   },
   {
-    q: "Can I cancel anytime?",
-    a: "Yes. Cancel from Billing and you keep Pro until the end of the period you've paid for, then move to Free. Nothing more is deducted from your wallet.",
+    q: "Is there a lock-in?",
+    a: "No. Pro only renews from money you've added to your wallet. If you don't want to continue, simply don't top up: when your balance doesn't cover the next renewal, your account moves to Free limits and your data stays.",
   },
 ];
 

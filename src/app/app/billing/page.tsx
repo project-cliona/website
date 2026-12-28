@@ -8,16 +8,6 @@ import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { TopUpModal, type TopUpRequest } from "@/components/billing/TopUpModal";
 import {
@@ -31,7 +21,6 @@ import {
   rupees,
 } from "@/components/billing/format";
 import {
-  cancelPlan,
   createCheckout,
   fetchBillingOverview,
   fetchPlans,
@@ -71,7 +60,6 @@ export default function BillingPage() {
   const { user, profile } = useUser();
   const [interval, setBillingInterval] = useState<BillingInterval>("month");
   const [topUp, setTopUp] = useState<TopUpRequest | null>(null);
-  const [confirmCancel, setConfirmCancel] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const plansQuery = useQuery({ queryKey: billingKeys.plans(), queryFn: fetchPlans });
@@ -89,15 +77,6 @@ export default function BillingPage() {
     year: intervalDiscount(priceFor("month"), priceFor("year"), 12),
   };
 
-  const cancelMutation = useMutation({
-    mutationFn: cancelPlan,
-    onSuccess: () => {
-      notify.success("Your plan won't renew");
-      setConfirmCancel(false);
-      refresh();
-    },
-    onError: (e) => notify.error(e, "Couldn't cancel the plan"),
-  });
   const resumeMutation = useMutation({
     mutationFn: resumePlan,
     onSuccess: () => {
@@ -220,11 +199,6 @@ export default function BillingPage() {
                 <p className="mt-1 text-sm text-muted-foreground">Choose a plan below to unlock more.</p>
               )}
             </div>
-            {isRunning && !sub.cancelAtPeriodEnd && (
-              <Button variant="outline" size="sm" onClick={() => setConfirmCancel(true)}>
-                Cancel plan
-              </Button>
-            )}
             {isRunning && sub.cancelAtPeriodEnd && onWalletPlan && (
               <Button size="sm" onClick={() => resumeMutation.mutate()} loading={resumeMutation.isPending}>
                 Keep my plan
@@ -405,23 +379,6 @@ export default function BillingPage() {
         onUseBalance={() => topUp?.priceId && pay({ mode: "wallet", priceId: topUp.priceId }, "Your plan is active")}
       />
 
-      <AlertDialog open={confirmCancel} onOpenChange={setConfirmCancel}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Cancel your {sub.plan.name} plan?</AlertDialogTitle>
-            <AlertDialogDescription>
-              {sub.currentPeriodEnd
-                ? `You keep ${sub.plan.name} until ${formatDate(sub.currentPeriodEnd)}, then move to Free. `
-                : "You'll move to the Free plan. "}
-              {sub.mode === "wallet" ? "Nothing more is deducted, and your wallet balance stays in your account." : "Autopay stops and you won't be charged again."}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Keep plan</AlertDialogCancel>
-            <AlertDialogAction onClick={() => cancelMutation.mutate()}>Cancel plan</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </div>
   );
 }
@@ -572,7 +529,10 @@ function PlanCard({
       {!plan.isFree && price && !isCurrent && (
         <div className="mt-5 space-y-2">
           {hasRunningPlan ? (
-            <p className="text-xs text-muted-foreground">Cancel your current plan to switch.</p>
+            <p className="text-xs text-muted-foreground">
+              You&apos;re on {sub.plan.name}
+              {sub.price ? `, billed ${INTERVAL_LABEL[sub.price.interval].toLowerCase()}` : ""}.
+            </p>
           ) : (
             <>
               <Button className="w-full" onClick={() => onWallet(price)} disabled={busy}>
