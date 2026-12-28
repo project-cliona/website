@@ -33,7 +33,26 @@ const LIMIT_LABELS: Record<string, (v: number | boolean) => string | null> = {
   apiAccess: (v) => (v ? "API & SDK access" : null),
 };
 
-export const describeLimits = (limits: Record<string, number | boolean>) =>
-  Object.entries(limits)
-    .map(([k, v]) => LIMIT_LABELS[k]?.(v) ?? null)
-    .filter((x): x is string => Boolean(x));
+/** What every paid plan includes. A paid plan with no limits gets this list. */
+export const ALL_FEATURES = [
+  "No limits on contacts, campaigns or numbers",
+  "Shared team inbox",
+  "Templates and broadcast campaigns",
+  "Contacts, lists and CSV import",
+  "Analytics and delivery reports",
+  "API, SDK and integrations",
+];
+
+/** Feature bullets for a plan: its limits, or everything when it has none. */
+export const describeLimits = (limits: Record<string, number | boolean>, isFree = false) => {
+  const entries = Object.entries(limits);
+  if (!isFree && entries.length === 0) return ALL_FEATURES;
+  return entries.map(([k, v]) => LIMIT_LABELS[k]?.(v) ?? null).filter((x): x is string => Boolean(x));
+};
+
+/** Price before 18% GST (our prices are stored incl. GST). */
+export const exGst = (paise: number) => Math.round(paise / 1.18 / 100) * 100; // whole rupees
+
+/** Discount of a longer interval vs paying monthly, as a whole percent (0 if none). */
+export const intervalDiscount = (monthPaise: number | undefined, paise: number | undefined, months: number) =>
+  monthPaise && paise ? Math.max(0, Math.round((1 - paise / (monthPaise * months)) * 100)) : 0;

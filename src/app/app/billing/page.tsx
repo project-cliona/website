@@ -24,6 +24,8 @@ import {
   INTERVAL_LABEL,
   PER_INTERVAL,
   describeLimits,
+  exGst,
+  intervalDiscount,
   formatDate,
   minTopUp,
   rupees,
@@ -77,6 +79,15 @@ export default function BillingPage() {
   const txnsQuery = useQuery({ queryKey: billingKeys.walletTransactions(), queryFn: fetchWalletTransactions });
 
   const refresh = () => qc.invalidateQueries({ queryKey: billingKeys.all });
+
+  // Interval discounts, worked out from the paid plan's real prices.
+  const paidPrices = plansQuery.data?.plans.find((p) => !p.isFree)?.prices ?? [];
+  const priceFor = (i: BillingInterval) => paidPrices.find((p) => p.interval === i)?.amountPaise;
+  const discounts: Record<BillingInterval, number> = {
+    month: 0,
+    quarter: intervalDiscount(priceFor("month"), priceFor("quarter"), 3),
+    year: intervalDiscount(priceFor("month"), priceFor("year"), 12),
+  };
 
   const cancelMutation = useMutation({
     mutationFn: cancelPlan,
@@ -239,9 +250,9 @@ export default function BillingPage() {
             />
           </dl>
 
-          {describeLimits(sub.plan.limits).length > 0 && (
+          {describeLimits(sub.plan.limits, sub.plan.isFree).length > 0 && (
             <ul className="mt-5 flex flex-wrap gap-x-5 gap-y-2 border-t border-border pt-4">
-              {describeLimits(sub.plan.limits).map((l) => (
+              {describeLimits(sub.plan.limits, sub.plan.isFree).map((l) => (
                 <li key={l} className="flex items-center gap-1.5 text-sm text-muted-foreground">
                   <Check className="h-3.5 w-3.5 text-primary-600" />
                   {l}
@@ -314,14 +325,13 @@ export default function BillingPage() {
                 )}
               >
                 {INTERVAL_LABEL[i]}
-                {i === "quarter" && <span className="ml-1 text-xs opacity-80">−10%</span>}
-                {i === "year" && <span className="ml-1 text-xs opacity-80">−20%</span>}
+                {discounts[i] > 0 && <span className="ml-1 text-xs opacity-80">−{discounts[i]}%</span>}
               </button>
             ))}
           </div>
         </div>
 
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className={cn("grid gap-4", (plansQuery.data?.plans.length ?? 0) <= 2 ? "md:grid-cols-2" : "md:grid-cols-3")}>
           {plansQuery.data?.plans.map((plan) => (
             <PlanCard
               key={plan.id}
@@ -530,7 +540,7 @@ function PlanCard({
   const price = plan.prices.find((p) => p.interval === interval);
   const isCurrent = sub.plan.code === plan.code && (plan.isFree || sub.price?.interval === interval);
   const hasRunningPlan = !sub.plan.isFree && ["active", "past_due"].includes(sub.status);
-  const limits = useMemo(() => describeLimits(plan.limits), [plan.limits]);
+  const limits = useMemo(() => describeLimits(plan.limits, plan.isFree), [plan.limits, plan.isFree]);
 
   return (
     <Card variant={isCurrent ? "highlight" : "default"} className="flex flex-col p-5">
@@ -542,7 +552,11 @@ function PlanCard({
         {plan.isFree ? "₹0" : price ? rupees(price.amountPaise) : "—"}
         {price && <span className="ml-1 text-sm font-normal text-muted-foreground">{PER_INTERVAL[interval]}</span>}
       </p>
-      {price && <p className="text-caption text-muted-foreground">incl. GST</p>}
+      {price && (
+        <p className="text-xs text-muted-foreground">
+          {rupees(exGst(price.amountPaise))} + 18% GST
+        </p>
+      )}
       {plan.isFree && <p className="text-caption text-muted-foreground">forever</p>}
 
       <ul className="mt-4 space-y-2">
